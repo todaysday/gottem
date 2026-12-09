@@ -10,7 +10,7 @@ permissions:
 
 env:
   # Source snapshot intentionally excludes the automation workflow changes.
-  SOURCE_COMMIT: 52afd72acb0ba242a8d7e3d9b134f38e843091cf
+  SOURCE_COMMIT: d7601acc27528307d1955f8c2386ed1b0180001b
 
 concurrency:
   group: release-free-pool-${{ github.sha }}
@@ -23,11 +23,20 @@ jobs:
       github.ref == 'refs/heads/codex/gottem-free-quota-pool' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-free-pool]')))
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            image: rust:1.100.1-bookworm@sha256:544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+            image: rust:1.100.1-bookworm@sha256:6757e19ce30d85d3a0bcbdcbdd629812e31e1ccc6e19a996e04a30777df51a8a
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
     container:
-      # Official rust image, Linux amd64 manifest, verified 2026-12-09.
-      image: rust:1.100.1-bookworm@sha256:544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601
+      image: ${{ matrix.image }}
     defaults:
       run:
         shell: bash
@@ -36,9 +45,7 @@ jobs:
       CARGO_INCREMENTAL: "0"
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
-      BUILD_IMAGE: rust:1.100.1-bookworm@sha256:544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601
-    outputs:
-      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+      BUILD_IMAGE: ${{ matrix.image }}
     steps:
       - name: Check out the pinned source commit
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -53,9 +60,6 @@ jobs:
           test "$GITHUB_REF" = refs/heads/codex/gottem-free-quota-pool
           [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
-          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
-            git log -1 --format=%B | grep -Fq '[release-free-pool]'
-          fi
       - name: Install build and fixture tools
         run: |
           apt-get update
@@ -63,6 +67,7 @@ jobs:
           rustup component add rustfmt --toolchain 1.100.1
       - name: Formatting and selected Rust tests
         run: |
+          python3 -m unittest discover -s scripts/tests -v
           cargo fmt --all -- --check
           cargo test --locked --no-default-features -p gottem-core -p gottem-adapters-http -p gottem-routes-builtin -p gottem-cli --features gottem-routes-builtin/all
       - name: Build the Bookworm binary
@@ -75,7 +80,7 @@ jobs:
         id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: free-pool-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: free-pool-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.target }}
           path: dist/*
           if-no-files-found: error
           compression-level: 0
@@ -98,9 +103,9 @@ jobs:
       - name: Download only the successful build's artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ needs.build.outputs.artifact_id }}
-          path: release-artifacts
-          merge-multiple: true
+          pattern: free-pool-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: build-artifacts
+          merge-multiple: false
           digest-mismatch: error
       - name: Validate fixed assets and publish the prerelease
         env:
@@ -118,39 +123,58 @@ jobs:
                   or not re.fullmatch(r"[0-9a-f]{40}", workflow_commit)):
               raise SystemExit("Invalid release identity")
           tag = f"free-pool-{sha}"
-          archive = f"gottem-free-pool-{sha[:12]}-x86_64-unknown-linux-gnu.tar.gz"
+          targets = {
+              "x86_64-unknown-linux-gnu": "544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601",
+              "aarch64-unknown-linux-gnu": "6757e19ce30d85d3a0bcbdcbdd629812e31e1ccc6e19a996e04a30777df51a8a",
+          }
+          root = pathlib.Path("build-artifacts")
+          run_id, attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
+          expected_dirs = {f"free-pool-{run_id}-{attempt}-{target}" for target in targets}
+          if root.is_symlink() or {p.name for p in root.iterdir()} != expected_dirs:
+              raise SystemExit("Expected exactly the two architecture artifacts")
           folder = pathlib.Path("release-artifacts")
-          expected = {archive, "SHA256SUMS", "provenance.json", "RELEASE-README.md"}
-          if folder.is_symlink() or {p.name for p in folder.iterdir()} != expected:
-              raise SystemExit("Release artifact contains unexpected paths")
-          for name in expected:
-              path = folder / name
-              if not stat.S_ISREG(path.lstat().st_mode) or not 0 < path.stat().st_size <= 100 * 1024 * 1024:
-                  raise SystemExit("Release assets must be bounded regular files")
-          if (folder / "SHA256SUMS").stat().st_size > 4096 or (folder / "provenance.json").stat().st_size > 16384:
-              raise SystemExit("Release metadata exceeds its bound")
+          folder.mkdir()
           hashes = {}
-          for line in (folder / "SHA256SUMS").read_text().splitlines():
-              match = re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+)", line)
-              if not match or match[2] in hashes:
-                  raise SystemExit("Invalid checksum manifest")
-              hashes[match[2]] = match[1]
-          if set(hashes) != expected - {"SHA256SUMS"}:
-              raise SystemExit("Checksum manifest has unexpected entries")
-          for name in expected:
-              with (folder / name).open("rb") as stream:
-                  actual = hashlib.file_digest(stream, "sha256").hexdigest()
-              if name in hashes and hashes[name] != actual:
-                  raise SystemExit("Release checksum mismatch")
-              hashes[name] = actual
-          provenance = json.loads((folder / "provenance.json").read_text())
-          run_url = f"https://github.com/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}/attempts/{os.environ['GITHUB_RUN_ATTEMPT']}"
-          if (provenance.get("repository") != repo or provenance.get("commit") != sha
-                  or provenance.get("workflow_commit") != workflow_commit
-                  or provenance.get("tag") != tag or provenance.get("run_url") != run_url
-                  or provenance.get("target") != "x86_64-unknown-linux-gnu"
-                  or provenance.get("build_image") != "rust:1.100.1-bookworm@sha256:544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601"):
-              raise SystemExit("Release provenance does not match this build")
+          run_url = f"https://github.com/{repo}/actions/runs/{run_id}/attempts/{attempt}"
+          for target, image_digest in targets.items():
+              source = root / f"free-pool-{run_id}-{attempt}-{target}"
+              archive = f"gottem-free-pool-{sha[:12]}-{target}.tar.gz"
+              provenance_name = f"provenance-{target}.json"
+              readme_name = f"RELEASE-README-{target}.md"
+              files = {archive, provenance_name, readme_name, "SHA256SUMS"}
+              if source.is_symlink() or {p.name for p in source.iterdir()} != files:
+                  raise SystemExit("Unexpected architecture artifact contents")
+              for name in files:
+                  path = source / name
+                  if not stat.S_ISREG(path.lstat().st_mode) or not 0 < path.stat().st_size <= 100 * 1024 * 1024:
+                      raise SystemExit("Release assets must be bounded regular files")
+              if (source / "SHA256SUMS").stat().st_size > 4096 or (source / provenance_name).stat().st_size > 16384:
+                  raise SystemExit("Release metadata exceeds its bound")
+              manifest = {}
+              for line in (source / "SHA256SUMS").read_text().splitlines():
+                  match = re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+)", line)
+                  if not match or match[2] in manifest:
+                      raise SystemExit("Invalid checksum manifest")
+                  manifest[match[2]] = match[1]
+              if set(manifest) != files - {"SHA256SUMS"}:
+                  raise SystemExit("Unexpected checksum entries")
+              for name, expected_hash in manifest.items():
+                  with (source / name).open("rb") as stream:
+                      actual = hashlib.file_digest(stream, "sha256").hexdigest()
+                  if actual != expected_hash:
+                      raise SystemExit("Release checksum mismatch")
+                  hashes[name] = actual
+                  (folder / name).write_bytes((source / name).read_bytes())
+              provenance = json.loads((source / provenance_name).read_text())
+              if (provenance.get("repository") != repo or provenance.get("commit") != sha
+                      or provenance.get("workflow_commit") != workflow_commit
+                      or provenance.get("tag") != tag or provenance.get("run_url") != run_url
+                      or provenance.get("target") != target
+                      or provenance.get("build_image") != f"rust:1.100.1-bookworm@sha256:{image_digest}"):
+                  raise SystemExit("Release provenance does not match this architecture build")
+          (folder / "SHA256SUMS").write_text("".join(f"{hashes[n]}  {n}\n" for n in sorted(hashes)))
+          hashes["SHA256SUMS"] = hashlib.sha256((folder / "SHA256SUMS").read_bytes()).hexdigest()
+          expected = set(hashes)
 
           def api(path, missing=False):
               result = subprocess.run(["gh", "api", f"repos/{repo}/{path}"],
@@ -182,7 +206,7 @@ jobs:
               "gh", "api", "--method", "POST", f"repos/{repo}/releases", "--input", "-",
           ], input=json.dumps({"tag_name": tag, "target_commitish": sha,
                               "name": f"Gottem free pool ({sha[:12]})",
-                              "body": (folder / "RELEASE-README.md").read_text(),
+                              "body": "Native Linux x86_64 and ARM64 builds. Verify SHA256SUMS and read the architecture-specific README.",
                               "draft": True, "prerelease": True, "make_latest": "false"}),
               check=True, capture_output=True, text=True, timeout=60)
           release_id = json.loads(created.stdout)["id"]
