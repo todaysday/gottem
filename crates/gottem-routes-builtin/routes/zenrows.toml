@@ -2,7 +2,10 @@
 #
 # Env var: ZENROWS_API_KEY
 # Endpoint: https://api.zenrows.com/v1/
-# Docs:     https://docs.zenrows.com/api-reference
+# Docs:     https://docs.zenrows.com/fetch/api-reference
+# Recurring Free account: 5,000 credits/month. Agent-storefront grants are one-off.
+# Current docs do not establish a credits unit for the response cost header;
+# free-only accounting retains the verified per-route reservation instead.
 #
 # ZenRows authenticates via query parameter (`apikey=...`), so we embed `{{env:ZENROWS_API_KEY}}`
 # directly into the endpoint template. The target URL is also a query param (`url=...`).
@@ -13,7 +16,7 @@
 [[route]]
 id          = "zenrows.basic"
 adapter     = "direct_http"
-endpoint    = "https://api.zenrows.com/v1/?apikey={{env:ZENROWS_API_KEY}}&url={{url}}"
+endpoint    = "https://api.zenrows.com/v1/?apikey={{env:ZENROWS_API_KEY}}&url={{url}}&js_render=false&premium_proxy=false"
 method      = "GET"
 tier        = 4
 cost        = 10
@@ -22,11 +25,6 @@ concurrency = 20
 
 [route.parse]
 kind = "raw_text"
-
-[route.cost_extract]
-kind = "header"
-name = "Zr-Cost"
-unit = "credits"
 
 [[route.validate]]
 kind = "min_bytes"
@@ -41,7 +39,7 @@ datacenter_proxy = true
 [[route]]
 id          = "zenrows.js"
 adapter     = "direct_http"
-endpoint    = "https://api.zenrows.com/v1/?apikey={{env:ZENROWS_API_KEY}}&url={{url}}&js_render=true"
+endpoint    = "https://api.zenrows.com/v1/?apikey={{env:ZENROWS_API_KEY}}&url={{url}}&js_render=true&premium_proxy=false"
 method      = "GET"
 tier        = 5
 cost        = 50
@@ -50,11 +48,6 @@ concurrency = 10
 
 [route.parse]
 kind = "raw_text"
-
-[route.cost_extract]
-kind = "header"
-name = "Zr-Cost"
-unit = "credits"
 
 [[route.validate]]
 kind = "min_bytes"
@@ -79,11 +72,6 @@ concurrency = 8
 
 [route.parse]
 kind = "raw_text"
-
-[route.cost_extract]
-kind = "header"
-name = "Zr-Cost"
-unit = "credits"
 
 [[route.validate]]
 kind = "min_bytes"

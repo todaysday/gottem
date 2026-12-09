@@ -1,0 +1,24 @@
+# Recurring free plan: 100 requests/month, non-commercial use only.
+# https://scrapestack.com/pricing
+# HTTPS is explicitly available on all plans in the current official docs:
+# https://docs.apilayer.com/scrapestack/docs/getting-started
+# https://docs.apilayer.com/scrapestack/docs/api-features
+# Generic pricing FAQ mentions overages; a verified zero-paid hard cap remains
+# mandatory. JS/premium proxies are paid features and are explicitly disabled.
+# No actual-cost field is documented; retain the configured reservation.
+
+[[route]]
+id = "scrapestack.basic"
+adapter = "direct_http"
+endpoint = "https://api.scrapestack.com/scrape?access_key={{env:SCRAPESTACK_API_KEY}}&url={{url}}&render_js=0&premium_proxy=0&keep_headers=0"
+method = "GET"
+tier = 4
+cost = 10
+timeout_ms = 65000
+concurrency = 1
+
+[route.parse]
+kind = "raw_text"
+
+[route.caps]
+datacenter_proxy = true

@@ -1,0 +1,51 @@
+# Microlink rendered HTML, verified 2026-12-09.
+# https://microlink.io/html
+# https://microlink.io/pricing
+# https://microlink.io/docs/api/basics/endpoint
+# https://microlink.io/docs/api/getting-started/overview
+# Current Free quota renews daily. The exact balance and boundary must be
+# verified for the selected anonymous or authenticated account.
+# Request full DOM HTML using the documented data.html extractor, not Markdown.
+
+[[route]]
+id = "microlink.html"
+output_format = "html"
+adapter = "direct_http"
+endpoint = "https://api.microlink.io/?url={{url}}&data.html.attr=html&meta=false"
+method = "GET"
+headers = [["accept", "application/json"]]
+tier = 5
+cost = 0
+timeout_ms = 35000
+concurrency = 2
+
+[route.parse]
+kind = "json_path"
+path = "$.data.html"
+
+[route.caps]
+js = true
+
+[[route]]
+id = "microlink.html.keyed"
+output_format = "html"
+adapter = "direct_http"
+endpoint = "https://pro.microlink.io/?url={{url}}&data.html.attr=html&meta=false"
+method = "GET"
+headers = [["accept", "application/json"]]
+tier = 5
+cost = 10
+timeout_ms = 35000
+concurrency = 2
+
+[route.auth]
+kind = "api_key"
+header = "x-api-key"
+env = "MICROLINK_API_KEY"
+
+[route.parse]
+kind = "json_path"
+path = "$.data.html"
+
+[route.caps]
+js = true

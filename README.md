@@ -11,6 +11,32 @@
 
 ---
 
+## TravelMCP fork: renewable free API pool
+
+This branch adds `gottem fetch --free-only`: an explicit, sequential list of
+scraping APIs backed by recurring free allowances. One-off trials and welcome
+credits are ineligible. Account balances and domain/provider health persist in
+small, locked JSON files; no database or Gottem server is required.
+
+- [Free-only setup and accounting](docs/free-only.md)
+- [Provider catalog, quotas, and official sources](docs/providers.md)
+- [Domain journal and the three-failure block](docs/domain-health.md)
+- [TravelMCP subprocess and Docker integration](docs/travelmcp-integration.md)
+- [Validation results and reproducible checks](docs/validation.md)
+- [Linux binary packaging and releases](docs/release.md)
+- [Disabled configuration template](examples/free-only/quotas.toml)
+
+Build this fork with `cargo build --release --locked -p gottem-cli
+--no-default-features`. The upstream crates.io installation below does not
+include these fork changes. Provider routes are installed as definitions;
+activating an account requires its API key, verified recurring balance, reset
+schedule, and protection against paid continuation.
+
+The rest of this README documents upstream behavior. Those legacy modes remain
+available; they do not provide the free-only quota policy.
+
+---
+
 ## What is gottem
 
 gottem is one CLI and one Rust library that talks to every major scraping vendor, plus your local browser, through a single tiered ladder. You give it a URL. It tries the cheapest way first, escalates when blocked, races vendors when speed matters, and stops when it gets clean content.

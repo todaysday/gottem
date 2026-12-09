@@ -1,0 +1,36 @@
+# Context.dev consolidated Scrape API, verified 2026-12-09.
+# Docs: https://docs.context.dev/api-reference/web-scraping/scrape
+# Requests only rendered HTML, not Markdown or AI-generated JSON extraction.
+# The API can return partial success with HTTP 200; strict HTTP dispatch also
+# verifies html.success. Paid use is never implied by this catalog entry.
+
+[[route]]
+id = "context.html"
+output_format = "html"
+adapter = "http_json"
+endpoint = "https://api.context.dev/v1/web/scrape"
+method = "POST"
+tier = 5
+cost = 50
+timeout_ms = 60000
+concurrency = 1
+
+[route.auth]
+kind = "bearer"
+env = "CONTEXT_DEV_API_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","formats":{"html":true},"maxAgeMs":0,"sharedParams":{"mainContentOnly":false}}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.html.data"
+
+[route.cost_extract]
+kind = "json_path"
+path = "$.key_metadata.credits_consumed"
+unit = "credits"
+
+[route.caps]
+js = true

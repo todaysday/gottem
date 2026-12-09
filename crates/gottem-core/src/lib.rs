@@ -40,8 +40,11 @@ pub mod capabilities;
 pub mod catalog;
 pub mod circuit;
 pub mod crawl;
+pub mod domain_health;
 pub mod error;
+pub mod free_fetch;
 pub mod orchestrator;
+pub mod quota;
 pub mod request;
 pub mod response;
 pub mod retry;
@@ -69,7 +72,14 @@ pub use capabilities::Capabilities;
 pub use catalog::{RouteCatalog, RouteCatalogBuilder};
 pub use circuit::CircuitBreaker;
 pub use crawl::{ControlFlow, CrawlBuilder, CrawlEngine, CrawlRequest, CrawlStats, PageEntry};
+pub use domain_health::{
+    DomainHealth, DomainHealthCheck, DomainHealthEntry, DomainHealthError, DomainHealthEvent,
+    DomainHealthStatus, DomainObservation,
+};
 pub use error::FetchError;
+pub use free_fetch::{
+    ContentFormat, FreeFetchAttempt, FreeFetchError, FreeFetchOptions, FreeFetchReport,
+};
 pub use orchestrator::{Mode, Orchestrator};
 pub use request::{Format, HttpMethod, ScrapeRequest};
 pub use response::ScrapeResponse;
@@ -78,7 +88,7 @@ pub use retry::{
 };
 pub use route::{
     AdapterKind, AuthSpec, BodyTemplate, CostExtract, EndpointTemplate, GeoCase, GeoParamKind,
-    GeoSpec, ResponseParse, RetryClassifier, Route, RouteId,
+    GeoSpec, OutputFormat, ResponseParse, RetryClassifier, Route, RouteId,
 };
 pub use tier::Tier;
 pub use validator::Validator;

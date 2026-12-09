@@ -31,6 +31,7 @@ fn kernel_route(create_url: &str) -> Route {
         headers: vec![],
         body: Default::default(),
         parse: Default::default(),
+        output_format: Default::default(),
         validate: vec![],
         tier: Tier::T8,
         cost: 100,

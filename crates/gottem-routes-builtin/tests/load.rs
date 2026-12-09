@@ -3,6 +3,84 @@
 
 use gottem_core::{AdapterKind, RouteCatalogBuilder, Tier};
 
+#[cfg(all(
+    feature = "decodo",
+    feature = "scrapingant",
+    feature = "scrapedo",
+    feature = "scrapeops",
+    feature = "context"
+))]
+#[test]
+fn renewable_provider_routes_render_without_exposing_target_query_as_options() {
+    use gottem_core::{AuthSpec, ScrapeRequest};
+    let catalog = gottem_routes_builtin::register_all(RouteCatalogBuilder::new())
+        .unwrap()
+        .build();
+    let mut request = ScrapeRequest::get(
+        "https://example.com/search?query=two+adults&render=true"
+            .parse()
+            .unwrap(),
+    );
+    request.credentials.insert(
+        "SCRAPEDO_API_KEY".into(),
+        "test-key-with-&-separator".into(),
+    );
+    request.credentials.insert(
+        "SCRAPEOPS_API_KEY".into(),
+        "test-key-with-&-separator".into(),
+    );
+    for id in [
+        "decodo.basic",
+        "decodo.js",
+        "scrapingant.basic",
+        "scrapingant.js",
+        "scrapedo.basic",
+        "scrapedo.js",
+        "scrapeops.basic",
+        "scrapeops.js",
+        "context.html",
+    ] {
+        let route = catalog.get(id).unwrap_or_else(|| panic!("missing {id}"));
+        assert!(matches!(
+            route.adapter,
+            AdapterKind::DirectHttp | AdapterKind::HttpJson
+        ));
+        let endpoint = route.endpoint.render(&request).unwrap();
+        assert_eq!(endpoint.scheme(), "https");
+        if route.adapter == AdapterKind::DirectHttp {
+            let targets: Vec<_> = endpoint.query_pairs().filter(|(k, _)| k == "url").collect();
+            assert_eq!(targets.len(), 1);
+            assert_eq!(targets[0].1, request.url.as_str());
+        }
+        assert!(
+            route.validate.is_empty(),
+            "fixed min_bytes must not reject small JSON"
+        );
+    }
+    // New Decodo credentials must never be sent to the legacy Basic-auth product.
+    let decodo = catalog.get("decodo.basic").unwrap();
+    assert_eq!(
+        decodo.endpoint.as_str(),
+        "https://data.decodo.com/v1/scrape"
+    );
+    assert!(matches!(&decodo.auth, AuthSpec::Bearer { env } if env == "DECODO_API_KEY"));
+    let ant = catalog.get("scrapingant.basic").unwrap();
+    assert!(
+        matches!(&ant.auth, AuthSpec::ApiKey { header, env, .. } if header == "x-api-key" && env == "SCRAPINGANT_API_KEY")
+    );
+    assert!(!ant.endpoint.as_str().contains("{{env:"));
+    let scrapeops = catalog.get("scrapeops.basic").unwrap();
+    assert!(scrapeops
+        .endpoint
+        .as_str()
+        .contains("follow_redirects=false"));
+    let scrapedo = catalog.get("scrapedo.basic").unwrap();
+    assert!(scrapedo
+        .endpoint
+        .as_str()
+        .contains("disableRedirection=true"));
+}
+
 #[cfg(feature = "spider-cloud")]
 #[test]
 fn spider_cloud_loads_5_routes_tiers_4_through_7() {
@@ -126,8 +204,7 @@ fn zyte_loads_with_basic_auth_no_password() {
 
 #[test]
 fn register_all_succeeds_with_default_features() {
-    // With default features (spider-cloud + firecrawl) we should get 6 routes total.
-    // With --all-features (also brightdata + zyte) we should get 8.
+    // Every enabled provider contributes its full catalog, plus local.crawl.
     let catalog = gottem_routes_builtin::register_all(RouteCatalogBuilder::new())
         .expect("all builtin routes load")
         .build();
@@ -192,8 +269,114 @@ fn register_all_succeeds_with_default_features() {
     if cfg!(feature = "kernel") {
         expected += 1;
     }
+    if cfg!(feature = "decodo") {
+        expected += 2;
+    }
+    if cfg!(feature = "scrapingant") {
+        expected += 2;
+    }
+    if cfg!(feature = "scrapedo") {
+        expected += 2;
+    }
+    if cfg!(feature = "scrapeops") {
+        expected += 2;
+    }
+    if cfg!(feature = "context") {
+        expected += 1;
+    }
 
+    if cfg!(feature = "scrapfly") {
+        expected += 2;
+    }
+    if cfg!(feature = "hasdata") {
+        expected += 2;
+    }
+    if cfg!(feature = "scrapingdog") {
+        expected += 2;
+    }
+    if cfg!(feature = "scrapeninja") {
+        expected += 2;
+    }
+    if cfg!(feature = "webscrapingai") {
+        expected += 2;
+    }
+    if cfg!(feature = "zenscrape") {
+        expected += 1;
+    }
+    if cfg!(feature = "scrapestack") {
+        expected += 1;
+    }
+    if cfg!(feature = "firecrawl-free") {
+        expected += 1;
+    }
+    if cfg!(feature = "browserless-rest") {
+        expected += 1;
+    }
+    if cfg!(feature = "jina") {
+        expected += 2;
+    }
+    if cfg!(feature = "microlink") {
+        expected += 2;
+    }
+    if cfg!(feature = "phantomjscloud") {
+        expected += 1;
+    }
+    if cfg!(feature = "brightdata-fetch") {
+        expected += 1;
+    }
+    if cfg!(feature = "tavily") {
+        expected += 1;
+    }
+    if cfg!(feature = "tinyfish") {
+        expected += 1;
+    }
+    if cfg!(feature = "exa") {
+        expected += 1;
+    }
+    if cfg!(feature = "crawl4ai") {
+        expected += 1;
+    }
+
+    if cfg!(feature = "scraperapi-free") {
+        expected += 2;
+    }
     assert_eq!(catalog.len(), expected, "route count mismatch");
+}
+
+#[cfg(feature = "all")]
+#[test]
+fn free_configuration_contains_only_disabled_known_recurring_routes() {
+    use gottem_core::quota::{QuotaConfig, QuotaKind};
+    let config = QuotaConfig::from_toml(include_str!("../../../examples/free-only/quotas.toml"))
+        .expect("shipped configuration uses the supported schema");
+    let catalog = gottem_routes_builtin::register_all(RouteCatalogBuilder::new())
+        .unwrap()
+        .build();
+    assert!(!config.allow_paid);
+    for account in &config.accounts {
+        assert!(!account.enabled && !account.hard_cap_verified);
+        assert_eq!(account.kind, QuotaKind::FreeRecurring);
+        assert!(
+            account.initial_remaining.is_none(),
+            "no invented live balance"
+        );
+    }
+    for route in &config.routes {
+        assert!(!route.enabled);
+        assert!(
+            catalog.get(&route.id).is_some(),
+            "unknown configured route {}",
+            route.id
+        );
+        assert!(!route.id.starts_with("apify."));
+    }
+    assert!(
+        config
+            .route_order
+            .iter()
+            .all(|id| !id.ends_with(".document")),
+        "extracted documents must be an explicit parser-aware selection"
+    );
 }
 
 #[cfg(all(feature = "browserbase", feature = "browser-use"))]
@@ -372,24 +555,20 @@ fn chrome_routes_load_at_t8_with_ws_endpoints() {
 }
 
 #[test]
-fn tiers_are_ordered_within_catalog() {
-    // Sanity: across the catalog, every route at tier N is less expensive-or-equal-cost
-    // to every route at tier N+1. This is the lowest-cost first ordering guarantee
-    // for the LadderStrategy.
+fn routes_are_ordered_by_cost_within_each_tier() {
+    // Tiers describe capabilities, not a global price floor. For example,
+    // anonymous rendered APIs can cost less than a basic paid provider.
     let catalog = gottem_routes_builtin::register_all(RouteCatalogBuilder::new())
         .expect("load")
         .build();
-    let mut max_cost_seen = 0u64;
     for tier in [Tier::T4, Tier::T5, Tier::T6, Tier::T7, Tier::T8, Tier::T9] {
-        if let Some(min_cost) = catalog.at_tier(tier).iter().map(|r| r.cost).min() {
-            assert!(
-                min_cost >= max_cost_seen,
-                "tier {tier:?} min cost {min_cost} < previous tier max {max_cost_seen}"
-            );
-            if let Some(max_cost) = catalog.at_tier(tier).iter().map(|r| r.cost).max() {
-                max_cost_seen = max_cost_seen.max(max_cost);
-            }
-        }
+        assert!(
+            catalog
+                .at_tier(tier)
+                .windows(2)
+                .all(|pair| pair[0].cost <= pair[1].cost),
+            "routes at {tier:?} must be sorted by estimated cost"
+        );
     }
 }
 

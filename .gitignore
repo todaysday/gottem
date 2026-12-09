@@ -1,5 +1,6 @@
 # Rust build artifacts
 /target/
+/dist/
 **/*.rs.bk
 *.pdb
 
@@ -16,3 +17,11 @@
 .env
 .env.*
 !.env.example
+
+# Local free-only configuration, usage and domain history
+quotas.local.toml
+quota-state.json
+quota-state.json.lock
+quota-state.json.account-*.lease
+domain-state.json
+domain-state.json.lock

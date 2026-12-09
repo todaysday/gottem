@@ -1,0 +1,52 @@
+# Bounded variants for ScraperAPI's recurring Free plan: 1,000 credits/month.
+# The separate seven-day introductory allowance is not eligible.
+# https://docs.scraperapi.com/resources/faq/plans-and-billing
+# https://docs.scraperapi.com/control-and-optimization/cost-control
+# https://docs.scraperapi.com/javascript-rendering/overview
+# Rendering is available on all plans; premium proxy features stay disabled.
+# Domain surcharges cannot exceed max_cost: the provider rejects the request.
+# Both variants share the same ScraperAPI account pool as the existing routes.
+# https://docs.scraperapi.com/getting-started/quick-start/credits-and-requests-costs
+
+[[route]]
+id = "scraperapi.free.basic"
+adapter = "direct_http"
+endpoint = "https://api.scraperapi.com/?api_key={{env:SCRAPERAPI_KEY}}&url={{url}}&render=false&premium=false&ultra_premium=false&autoparse=false&follow_redirect=false&max_cost=1"
+method = "GET"
+tier = 4
+cost = 10
+timeout_ms = 75000
+concurrency = 5
+
+[route.parse]
+kind = "raw_text"
+
+[route.cost_extract]
+kind = "header"
+name = "sa-credit-cost"
+unit = "credits"
+
+[route.caps]
+datacenter_proxy = true
+
+[[route]]
+id = "scraperapi.free.js"
+adapter = "direct_http"
+endpoint = "https://api.scraperapi.com/?api_key={{env:SCRAPERAPI_KEY}}&url={{url}}&render=true&premium=false&ultra_premium=false&autoparse=false&follow_redirect=false&max_cost=10"
+method = "GET"
+tier = 5
+cost = 50
+timeout_ms = 75000
+concurrency = 5
+
+[route.parse]
+kind = "raw_text"
+
+[route.cost_extract]
+kind = "header"
+name = "sa-credit-cost"
+unit = "credits"
+
+[route.caps]
+js = true
+datacenter_proxy = true

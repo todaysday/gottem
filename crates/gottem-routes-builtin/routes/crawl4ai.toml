@@ -1,0 +1,38 @@
+# Hosted Crawl4AI Cloud toolkit, not the local open-source browser runtime.
+# Email-verified free plan: 1,000 credits/month; temporary pass/reward credits
+# are excluded. Confirm free account hard cap and the current rate card.
+# https://crawl4ai.com/pricing/
+# https://crawl4ai.com/tools/scrape
+# https://api.crawl4ai.com/llms.txt
+# Standard proxy, no country override: current max 3 credits per single URL.
+# Additional countries/extra proxies may cost 4x; neither is requested here.
+# Returns actual page HTML from data.html, never data.markdown or AI extraction.
+
+[[route]]
+id = "crawl4ai.html"
+output_format = "html"
+adapter = "http_json"
+endpoint = "https://api.crawl4ai.com/tools/scrape"
+method = "POST"
+headers = [["Crawl4AI-Fresh", "true"]]
+tier = 4
+cost = 30
+timeout_ms = 65000
+concurrency = 2
+
+[route.auth]
+kind = "bearer"
+env = "CRAWL4AI_API_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","format":"html","engine":"auto","proxy":"standard","timeout":60}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.data.html"
+
+[route.cost_extract]
+kind = "json_path"
+path = "$.usage.credits"
+unit = "credits"

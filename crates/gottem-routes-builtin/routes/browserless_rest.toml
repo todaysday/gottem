@@ -1,0 +1,29 @@
+# Browserless REST Content API, verified 2026-12-09.
+# https://docs.browserless.io/rest-apis/content
+# https://docs.browserless.io/rest-apis/timeouts
+# https://docs.browserless.io/overview/unit-consumption
+# The Free plan has recurring monthly units and rejects exhausted requests.
+# REST returns rendered HTML; this route does not open a local/CDP browser.
+# No proxy, stealth, CAPTCHA solving, or alternative target is requested.
+
+[[route]]
+id = "browserless.content"
+output_format = "html"
+adapter = "http_json"
+endpoint = "https://production-sfo.browserless.io/content?token={{env:BROWSERLESS_TOKEN}}&timeout=25000"
+method = "POST"
+headers = [["accept", "text/html"], ["cache-control", "no-cache"]]
+tier = 5
+cost = 100
+timeout_ms = 35000
+concurrency = 1
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","gotoOptions":{"timeout":20000,"waitUntil":"domcontentloaded"}}'''
+
+[route.parse]
+kind = "html"
+
+[route.caps]
+js = true

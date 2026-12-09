@@ -1,0 +1,61 @@
+# Scrape.do synchronous API, verified 2026-12-09.
+# Docs: https://scrape.do/documentation/
+#       https://scrape.do/documentation/api-response/response-output/
+# Disable target redirects; expose the target status instead of treating an
+# API HTTP 200 as proof of a successful target page. Some domains force more
+# expensive options: quota caps must cover the target, not just these flags.
+
+[[route]]
+id = "scrapedo.basic"
+adapter = "direct_http"
+endpoint = "https://api.scrape.do/?token={{env:SCRAPEDO_API_KEY}}&url={{url}}&render=false&super=false&disableRedirection=true&transparentResponse=true"
+method = "GET"
+tier = 4
+cost = 10
+timeout_ms = 120000
+concurrency = 4
+
+[route.parse]
+kind = "raw_text"
+
+[route.cost_extract]
+kind = "header"
+name = "Scrape.do-Request-Cost"
+unit = "credits"
+
+[route.caps]
+datacenter_proxy = true
+geo = true
+
+[route.geo]
+kind = "query"
+param = "geoCode"
+case = "upper"
+
+[[route]]
+id = "scrapedo.js"
+adapter = "direct_http"
+endpoint = "https://api.scrape.do/?token={{env:SCRAPEDO_API_KEY}}&url={{url}}&render=true&super=false&disableRedirection=true&transparentResponse=true"
+method = "GET"
+tier = 5
+cost = 50
+timeout_ms = 120000
+concurrency = 4
+
+[route.parse]
+kind = "raw_text"
+
+[route.cost_extract]
+kind = "header"
+name = "Scrape.do-Request-Cost"
+unit = "credits"
+
+[route.caps]
+datacenter_proxy = true
+js = true
+geo = true
+
+[route.geo]
+kind = "query"
+param = "geoCode"
+case = "upper"

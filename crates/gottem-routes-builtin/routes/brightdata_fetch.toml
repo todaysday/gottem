@@ -1,0 +1,29 @@
+# Fetch API, not Web Unlocker. Official recurring free product:
+# https://brightdata.com/products/fetch-api (5,000 records/month).
+# One input record; 202 processing is handled without a second submission.
+# https://brightdata.com/blog/ai/best-llm-ready-markdown-fetch-tools
+# Fetch does not guarantee JavaScript execution; use a rendered route when JS
+# is required. Record error codes are retained separately from page content.
+
+[[route]]
+id = "brightdata.fetch"
+output_format = "html"
+adapter = "brightdata_fetch"
+endpoint = "https://api.brightdata.com/datasets/v3/scrape?dataset_id=gd_m6gjtfmeh43we6cqc&format=json&custom_output_fields=page_html%7Curl%7Cfinal_url%7Cerror%7Cerror_code&include_errors=true"
+method = "POST"
+tier = 5
+cost = 15
+timeout_ms = 90000
+concurrency = 2
+
+[route.auth]
+kind = "bearer"
+env = "BRIGHTDATA_TOKEN"
+
+[route.body]
+kind = "json"
+template = '''[{"url":"{{url}}"}]'''
+
+[route.parse]
+kind = "json_path"
+path = "$[0].page_html"

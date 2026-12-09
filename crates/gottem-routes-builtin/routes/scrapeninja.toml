@@ -1,0 +1,70 @@
+# APIRoad recurring free plan: 100 billing points/month with a hard limit.
+# https://apiroad.net/marketplace/apis/scrapeninja
+# https://scrapeninja.net/docs/api-reference/scrape/
+# https://scrapeninja.net/docs/api-reference/scrape-js/
+# APIRoad and RapidAPI have different quotas. These routes use APIRoad only.
+# Basic=1, JS=7 billing points; both consume the same APIRoad account pool.
+# No extractors/presets: body remains the original page. Provider retries off.
+
+[[route]]
+id = "scrapeninja.basic"
+adapter = "http_json"
+endpoint = "https://scrapeninja.apiroad.net/scrape"
+method = "POST"
+tier = 4
+cost = 10
+timeout_ms = 20000
+concurrency = 1
+
+[route.auth]
+kind = "api_key"
+header = "X-Apiroad-Key"
+env = "SCRAPENINJA_APIROAD_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","retryNum":0,"timeout":16,"followRedirects":0,"outputBody":true,"outputHeaders":true}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.body"
+
+[route.caps]
+datacenter_proxy = true
+geo = true
+
+[route.geo]
+kind = "body"
+param = "geo"
+
+[[route]]
+id = "scrapeninja.js"
+adapter = "http_json"
+endpoint = "https://scrapeninja.apiroad.net/scrape-js"
+method = "POST"
+tier = 5
+cost = 70
+timeout_ms = 20000
+concurrency = 1
+
+[route.auth]
+kind = "api_key"
+header = "X-Apiroad-Key"
+env = "SCRAPENINJA_APIROAD_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","retryNum":0,"timeout":16,"outputBody":true}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.body"
+
+[route.caps]
+datacenter_proxy = true
+js = true
+geo = true
+
+[route.geo]
+kind = "body"
+param = "geo"

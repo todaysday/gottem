@@ -1,0 +1,75 @@
+# HasData (formerly Scrape-it.cloud): one provider and one shared account pool.
+# Recurring 1,000 credits/month: https://hasdata.com/prices
+# https://docs.hasdata.com/apis/web-scraping-api/quickstart
+# https://docs.hasdata.com/apis/web-scraping-api/api-params
+# https://docs.hasdata.com/apis/web-scraping-api/request-cost
+# Original HTML only; no AI extraction, screenshots, or Markdown conversion.
+# Current documented costs: basic=1, JS datacenter=10 credits.
+# No documented actual-cost field: retain the reservation when usage is unknown.
+
+[[route]]
+id = "hasdata.basic"
+output_format = "html"
+adapter = "http_json"
+endpoint = "https://api.hasdata.com/scrape/web"
+method = "POST"
+tier = 4
+cost = 10
+timeout_ms = 65000
+concurrency = 4
+
+[route.auth]
+kind = "api_key"
+header = "x-api-key"
+env = "HASDATA_API_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","outputFormat":["html"],"proxyType":"datacenter","jsRendering":false,"screenshot":false}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.content"
+
+[route.caps]
+datacenter_proxy = true
+geo = true
+
+[route.geo]
+kind = "body"
+param = "proxyCountry"
+case = "upper"
+
+[[route]]
+id = "hasdata.js"
+output_format = "html"
+adapter = "http_json"
+endpoint = "https://api.hasdata.com/scrape/web"
+method = "POST"
+tier = 5
+cost = 100
+timeout_ms = 90000
+concurrency = 4
+
+[route.auth]
+kind = "api_key"
+header = "x-api-key"
+env = "HASDATA_API_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","outputFormat":["html"],"proxyType":"datacenter","jsRendering":true,"screenshot":false,"blockResources":true}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.content"
+
+[route.caps]
+datacenter_proxy = true
+js = true
+geo = true
+
+[route.geo]
+kind = "body"
+param = "proxyCountry"
+case = "upper"

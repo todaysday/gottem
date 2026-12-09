@@ -131,6 +131,13 @@ impl ScrapeRequest {
             .get(name)
             .cloned()
             .or_else(|| std::env::var(name).ok())
+            .or_else(|| {
+                // Docker/Kubernetes secret files are optional, bounded and
+                // never copied to configuration, diagnostics or ledger state.
+                // An explicitly present (even empty) key above takes priority.
+                let path = std::env::var(format!("{name}_FILE")).ok()?;
+                read_credential_file(std::path::Path::new(&path))
+            })
     }
 
     /// Builder-style: attach a credential override map. Consumes and returns
@@ -161,6 +168,29 @@ impl ScrapeRequest {
     }
 }
 
+fn read_credential_file(path: &std::path::Path) -> Option<String> {
+    use std::io::Read;
+
+    // Inspect before opening: opening a FIFO for reading can block forever,
+    // bypassing the asynchronous fetch deadline. Follow regular-file symlinks
+    // because Docker/Kubernetes secret mounts commonly use them.
+    let allowed = |metadata: &std::fs::Metadata| metadata.is_file() && metadata.len() <= 16_384;
+    if !allowed(&std::fs::metadata(path).ok()?) {
+        return None;
+    }
+    let file = std::fs::File::open(path).ok()?;
+    if !allowed(&file.metadata().ok()?) {
+        return None;
+    }
+    let mut value = String::new();
+    file.take(16_385).read_to_string(&mut value).ok()?;
+    if value.len() > 16_384 {
+        return None;
+    }
+    let value = value.trim();
+    (!value.is_empty()).then(|| value.to_owned())
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum HttpMethod {
@@ -182,5 +212,80 @@ impl HttpMethod {
             Self::Patch => "PATCH",
             Self::Head => "HEAD",
         }
+    }
+}
+
+#[cfg(test)]
+mod credential_file_tests {
+    use super::*;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+
+    struct Directory(PathBuf);
+    impl Directory {
+        fn new() -> Self {
+            let nonce = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let path = std::env::temp_dir().join(format!(
+                "gottem-secret-test-{}-{nonce}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            std::fs::create_dir(&path).unwrap();
+            Self(path)
+        }
+    }
+    impl Drop for Directory {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn secret_files_are_regular_bounded_and_nonempty_utf8() {
+        let dir = Directory::new();
+        let path = dir.0.join("credential");
+        std::fs::write(&path, "  test-key\n").unwrap();
+        assert_eq!(read_credential_file(&path).as_deref(), Some("test-key"));
+        for invalid in [vec![b' '; 10], vec![0xff], vec![b'k'; 16_385]] {
+            std::fs::write(&path, invalid).unwrap();
+            assert_eq!(read_credential_file(&path), None);
+        }
+        assert_eq!(read_credential_file(&dir.0), None);
+        assert_eq!(read_credential_file(&dir.0.join("missing")), None);
+        let mut request = ScrapeRequest::get(Url::parse("https://example.com/").unwrap());
+        request
+            .credentials
+            .insert("GOTTEM_TEST_EXPLICIT_EMPTY".into(), String::new());
+        assert_eq!(
+            request.resolve_env("GOTTEM_TEST_EXPLICIT_EMPTY"),
+            Some(String::new())
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn mounted_regular_file_symlinks_work_and_fifo_is_rejected_without_opening() {
+        let dir = Directory::new();
+        let target = dir.0.join("target");
+        let link = dir.0.join("credential");
+        std::fs::write(&target, "test-key\n").unwrap();
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        assert_eq!(read_credential_file(&link).as_deref(), Some("test-key"));
+        let fifo = dir.0.join("fifo");
+        assert!(std::process::Command::new("mkfifo")
+            .arg(&fifo)
+            .status()
+            .unwrap()
+            .success());
+        let (sender, receiver) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = sender.send(read_credential_file(&fifo));
+        });
+        assert_eq!(receiver.recv_timeout(Duration::from_secs(1)).unwrap(), None);
     }
 }

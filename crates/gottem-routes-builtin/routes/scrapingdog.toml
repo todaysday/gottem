@@ -1,0 +1,38 @@
+# Current recurring free plan: 100 monthly credits.
+# https://www.scrapingdog.com/pricing/
+# https://www.scrapingdog.com/documentation/web-scraping-api/
+# Older documentation overview says 200/month; verify current account allowance.
+# Basic=1, JavaScript=5 credits. No actual-usage header is assumed.
+
+[[route]]
+id = "scrapingdog.basic"
+adapter = "direct_http"
+endpoint = "https://api.scrapingdog.com/scrape?api_key={{env:SCRAPINGDOG_API_KEY}}&url={{url}}&dynamic=false"
+method = "GET"
+tier = 4
+cost = 10
+timeout_ms = 65000
+concurrency = 1
+
+[route.parse]
+kind = "raw_text"
+
+[route.caps]
+datacenter_proxy = true
+
+[[route]]
+id = "scrapingdog.js"
+adapter = "direct_http"
+endpoint = "https://api.scrapingdog.com/scrape?api_key={{env:SCRAPINGDOG_API_KEY}}&url={{url}}&dynamic=true"
+method = "GET"
+tier = 5
+cost = 50
+timeout_ms = 65000
+concurrency = 1
+
+[route.parse]
+kind = "raw_text"
+
+[route.caps]
+datacenter_proxy = true
+js = true

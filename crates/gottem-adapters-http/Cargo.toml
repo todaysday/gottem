@@ -20,6 +20,7 @@ futures-core = { workspace = true }
 futures-util = { workspace = true }
 url          = { workspace = true }
 http         = { workspace = true }
+httpdate     = "1"
 
 [features]
 default = []
