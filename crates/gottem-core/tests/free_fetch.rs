@@ -24,6 +24,7 @@ struct Behavior {
     actual: Option<f64>,
     metadata: HashMap<String, serde_json::Value>,
     network_error: bool,
+    entered: Option<Arc<tokio::sync::Notify>>,
 }
 
 impl Behavior {
@@ -35,6 +36,7 @@ impl Behavior {
             actual: Some(1.0),
             metadata: HashMap::new(),
             network_error: false,
+            entered: None,
         }
     }
 }
@@ -94,6 +96,9 @@ impl Adapter for MockHttp {
             .behavior
             .get(route.id.as_ref())
             .expect("unplanned provider was dispatched");
+        if let Some(entered) = &behavior.entered {
+            entered.notify_one();
+        }
         tokio::time::sleep(behavior.delay).await;
         if behavior.network_error {
             return Err(FetchError::Network(
@@ -356,25 +361,31 @@ async fn explicit_provider_auth_rejection_can_continue_to_another_provider() {
 async fn cancellation_and_timeout_keep_uncertain_reservations() {
     for cancelled in [false, true] {
         let fixture = Fixture::new(&["slow", "next"], 2.0);
+        let entered = Arc::new(tokio::sync::Notify::new());
         let mut slow = Behavior::response(200, "[]");
         slow.delay = Duration::from_secs(30);
+        slow.entered = Some(entered.clone());
         let adapter = MockHttp::new([("slow", slow)]);
         let orch = orchestrator(vec![route("slow", 1), route("next", 1)], adapter.clone());
         let cancel = CancelToken::new();
         let signal = cancel.clone();
-        if cancelled {
-            tokio::spawn(async move {
-                tokio::time::sleep(Duration::from_millis(25)).await;
-                signal.cancel();
-            });
-        }
         let mut opts = options(&["slow", "next"]);
-        opts.timeout = Duration::from_millis(100);
+        // Quota/domain preflight performs durable filesystem work. Give it a
+        // realistic budget, then prove this case reached the adapter before
+        // cancellation or the deadline interrupts its deliberately slow reply.
+        opts.timeout = Duration::from_secs(2);
         let health = Arc::new(DomainHealth::new(fixture.path.join("domains.json"), 3).unwrap());
         opts.domain_health = Some(health.clone());
-        let report = orch
-            .fetch_free(request(), opts, &fixture.ledger, cancel)
-            .await;
+        let fetch = orch.fetch_free(request(), opts, &fixture.ledger, cancel);
+        tokio::pin!(fetch);
+        tokio::select! {
+            _ = entered.notified() => {}
+            report = &mut fetch => panic!("fetch ended before adapter entry: {report:?}"),
+        }
+        if cancelled {
+            signal.cancel();
+        }
+        let report = fetch.await;
         assert!(!report.ok);
         assert_eq!(
             report.error.unwrap().code,

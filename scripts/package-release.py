@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the tested Linux x86_64 Bookworm CLI using explicit input paths."""
+"""Package a tested Linux Bookworm CLI for the native runner architecture."""
 
 import argparse
 import gzip
@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import pathlib
+import platform
 import re
 import shutil
 import stat
@@ -17,8 +18,16 @@ import tempfile
 import tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-TARGET = "x86_64-unknown-linux-gnu"
-IMAGE = "rust:1.100.1-bookworm@sha256:544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601"
+ARCHITECTURES = {
+    "x86_64": (62, "/lib64/ld-linux-x86-64.so.2", "544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601"),
+    "aarch64": (183, "/lib/ld-linux-aarch64.so.1", "6757e19ce30d85d3a0bcbdcbdd629812e31e1ccc6e19a996e04a30777df51a8a"),
+}
+ARCH = platform.machine()
+if ARCH not in ARCHITECTURES:
+    raise SystemExit("Unsupported release architecture")
+ELF_MACHINE, LOADER, IMAGE_DIGEST = ARCHITECTURES[ARCH]
+TARGET = f"{ARCH}-unknown-linux-gnu"
+IMAGE = f"rust:1.100.1-bookworm@sha256:{IMAGE_DIGEST}"
 INPUTS = (
     "LICENSE-APACHE", "LICENSE-MIT", "Cargo.lock",
     "examples/free-only/quotas.toml", "examples/free-only/provider-secrets.env.example",
@@ -53,24 +62,24 @@ def inspect_binary(binary):
         header = stream.read(20)
     if (len(header) != 20 or header[:6] != b"\x7fELF\x02\x01"
             or struct.unpack_from("<H", header, 16)[0] not in (2, 3)
-            or struct.unpack_from("<H", header, 18)[0] != 62):
-        raise ValueError("release binary must be a Linux x86_64 little-endian ELF executable")
+            or struct.unpack_from("<H", header, 18)[0] != ELF_MACHINE):
+        raise ValueError("release binary must match the native Linux little-endian ELF architecture")
     versions = command("readelf", "--version-info", "--wide", str(binary))
     requirements = sorted({tuple(map(int, value.split(".")))
                            for value in re.findall(r"\bGLIBC_([0-9]+(?:\.[0-9]+)+)\b", versions)})
     if not requirements or requirements[-1] > (2, 36):
         found = ".".join(map(str, requirements[-1])) if requirements else "unknown"
         raise ValueError(f"release requires GLIBC {found}; Bookworm release ceiling is 2.36")
-    if "Requesting program interpreter: /lib64/ld-linux-x86-64.so.2" not in command(
+    if f"Requesting program interpreter: {LOADER}" not in command(
             "readelf", "--program-headers", "--wide", str(binary)):
         raise ValueError("unexpected Linux GNU dynamic loader")
     needed = sorted(re.findall(r"\(NEEDED\).*?\[([^\]]+)\]",
                                command("readelf", "--dynamic", "--wide", str(binary))))
     supported = {"libc.so.6", "libgcc_s.so.1", "libm.so.6", "libpthread.so.0",
-                 "libdl.so.2", "librt.so.1", "ld-linux-x86-64.so.2"}
+                 "libdl.so.2", "librt.so.1", pathlib.Path(LOADER).name}
     if set(needed) - supported:
         raise ValueError("release has a runtime dependency outside libc6/libgcc-s1")
-    return {"format": "ELF64", "architecture": "x86_64", "target": TARGET,
+    return {"format": "ELF64", "architecture": ARCH, "target": TARGET,
             "maximum_required_glibc": ".".join(map(str, requirements[-1])),
             "needed_libraries": needed, "sha256": digest(binary)}
 
@@ -123,7 +132,7 @@ def main():
         raise ValueError("release must use the pinned Bookworm image")
     rustc, cargo = command("rustc", "--version", "--verbose"), command("cargo", "--version")
     if not rustc.startswith("rustc 1.100.1 ") or "host: " + TARGET not in rustc:
-        raise ValueError("release compiler must be Rust 1.100.1 for Linux x86_64")
+        raise ValueError("release compiler must be Rust 1.100.1 for the native Linux architecture")
     version = tomllib.loads((ROOT / "crates/gottem-cli/Cargo.toml").read_text())["package"]["version"]
     if command(str(binary), "--version") != f"gottem {version}":
         raise ValueError("binary version does not match CLI source")
@@ -158,11 +167,11 @@ def main():
 Source: https://github.com/todaysday/gottem/commit/{sha}
 Automation: https://github.com/todaysday/gottem/commit/{workflow_commit}
 
-Linux x86_64, Debian Bookworm build, Rust 1.100.1, GNU libc required:
+Linux {ARCH}, Debian Bookworm build, Rust 1.100.1, GNU libc required:
 {binary_info['maximum_required_glibc']} or newer (release ceiling 2.36).
 Runtime packages: libc6, libgcc-s1, ca-certificates.
 
-Download all four release assets together and run `sha256sum --check SHA256SUMS`.
+Download both archives and their accompanying metadata, then run `sha256sum --check SHA256SUMS`.
 Extract `{stem}.tar.gz`, enter its directory, and verify its internal
 `SHA256SUMS` too. Install with `install -m 0755 gottem /usr/local/bin/gottem`.
 Run `gottem --version` to check installation.
@@ -179,7 +188,7 @@ TravelMCP setup: docs/travelmcp-integration.md.
 
 Built with --no-default-features. Paid plans and one-off trials are ineligible
 for free-only mode. Extracted-document routes preserve their explicit JSON format.
-This archive contains no macOS, Windows, ARM64 or musl binary.
+This archive contains one Linux GNU architecture only; other platforms require a separate artifact.
 
 provenance.json is an unsigned build record, not a cryptographic attestation.
 It records source and automation commits, compiler, immutable image, lockfile and binary hashes,
@@ -211,9 +220,11 @@ the actual CLI against loopback fixtures, without live provider requests.
                         info.mode = 0o755 if name == "gottem" else 0o644
                         with path.open("rb") as stream:
                             tar.addfile(info, stream)
-    (output / "provenance.json").write_text(provenance_text, encoding="utf-8")
-    (output / "RELEASE-README.md").write_text(readme, encoding="utf-8")
-    checksums(output, (archive.name, "provenance.json", "RELEASE-README.md"))
+    provenance_name = f"provenance-{TARGET}.json"
+    readme_name = f"RELEASE-README-{TARGET}.md"
+    (output / provenance_name).write_text(provenance_text, encoding="utf-8")
+    (output / readme_name).write_text(readme, encoding="utf-8")
+    checksums(output, (archive.name, provenance_name, readme_name))
     print(json.dumps({"archive": archive.name, "tag": provenance["tag"],
                       "sha256": digest(archive)}, indent=2))
 
