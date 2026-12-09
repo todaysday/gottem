@@ -1,0 +1,52 @@
+# Anonymous Jina Reader, verified 2026-12-09.
+# https://jina.ai/reader/
+# https://jina.ai/api-dashboard/rate-limit/
+# https://github.com/jina-ai/meta-prompt/blob/main/api-docs/api.md
+# Anonymous Reader has a renewable per-IP rate allowance. Keyed token grants
+# are one-time and are deliberately not used by either route here.
+# Explicit html output preserves source/DOM content; ReaderLM, OCR, Markdown,
+# AI extraction, custom cookies and target authentication are not requested.
+# Both variants MUST share one per-IP quota account in free-only config.
+
+[[route]]
+id = "jina.reader.html"
+output_format = "html"
+adapter = "http_json"
+endpoint = "https://r.jina.ai/"
+method = "POST"
+headers = [["accept", "application/json"], ["x-engine", "direct"], ["x-respond-with", "html"], ["x-timeout", "25"], ["x-no-cache", "true"]]
+tier = 4
+cost = 0
+timeout_ms = 35000
+concurrency = 1
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","respondWith":"html"}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.data.content"
+
+[[route]]
+id = "jina.reader.html.js"
+output_format = "html"
+adapter = "http_json"
+endpoint = "https://r.jina.ai/"
+method = "POST"
+headers = [["accept", "application/json"], ["x-respond-with", "html"], ["x-timeout", "25"], ["x-no-cache", "true"]]
+tier = 5
+cost = 0
+timeout_ms = 35000
+concurrency = 1
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","respondWith":"html"}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.data.content"
+
+[route.caps]
+js = true

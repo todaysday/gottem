@@ -1,0 +1,61 @@
+# ScrapeOps Proxy API Aggregator, verified 2026-12-09.
+# Docs: https://scrapeops.io/docs/web-scraping-proxy-api-aggregator/getting-started/api-basics/
+#       https://scrapeops.io/docs/web-scraping-proxy-api-aggregator/advanced-functionality/transparent-status-codes/
+# Credits belong to this aggregator account, not its hidden upstream providers.
+# json_response preserves the original body and provides actual API credits.
+# Disabling redirects and requesting final target status changes provider routing.
+
+[[route]]
+id = "scrapeops.basic"
+adapter = "direct_http"
+endpoint = "https://proxy.scrapeops.io/v1/?api_key={{env:SCRAPEOPS_API_KEY}}&url={{url}}&render_js=false&json_response=true&follow_redirects=false&final_status_code=true"
+method = "GET"
+tier = 4
+cost = 10
+timeout_ms = 150000
+concurrency = 1
+
+[route.parse]
+kind = "json_path"
+path = "$.body"
+
+[route.cost_extract]
+kind = "json_path"
+path = "$.sops_api_credits"
+unit = "credits"
+
+[route.caps]
+datacenter_proxy = true
+geo = true
+
+[route.geo]
+kind = "query"
+param = "country"
+
+[[route]]
+id = "scrapeops.js"
+adapter = "direct_http"
+endpoint = "https://proxy.scrapeops.io/v1/?api_key={{env:SCRAPEOPS_API_KEY}}&url={{url}}&render_js=true&json_response=true&follow_redirects=false&final_status_code=true"
+method = "GET"
+tier = 5
+cost = 50
+timeout_ms = 150000
+concurrency = 1
+
+[route.parse]
+kind = "json_path"
+path = "$.body"
+
+[route.cost_extract]
+kind = "json_path"
+path = "$.sops_api_credits"
+unit = "credits"
+
+[route.caps]
+datacenter_proxy = true
+js = true
+geo = true
+
+[route.geo]
+kind = "query"
+param = "country"

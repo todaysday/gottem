@@ -1,0 +1,39 @@
+# WebScraping.AI raw HTML API, not AI extraction/question endpoints.
+# Recurring 2,000 credits/month: https://webscraping.ai/
+# Protocol and costs: https://webscraping.ai/docs
+# Fixed datacenter tier; never proxy=auto. A free-only account must not consume
+# paid top-ups. Verify its hard cap. Basic=1, JS=5 credits on current plans.
+# No actual-cost field is assumed.
+
+[[route]]
+id = "webscrapingai.basic"
+adapter = "direct_http"
+endpoint = "https://api.webscraping.ai/html?api_key={{env:WEBSCRAPINGAI_API_KEY}}&url={{url}}&js=false&proxy=datacenter&format=text&error_on_redirect=true&timeout=25000"
+method = "GET"
+tier = 4
+cost = 10
+timeout_ms = 40000
+concurrency = 2
+
+[route.parse]
+kind = "raw_text"
+
+[route.caps]
+datacenter_proxy = true
+
+[[route]]
+id = "webscrapingai.js"
+adapter = "direct_http"
+endpoint = "https://api.webscraping.ai/html?api_key={{env:WEBSCRAPINGAI_API_KEY}}&url={{url}}&js=true&proxy=datacenter&format=text&error_on_redirect=true&timeout=25000"
+method = "GET"
+tier = 5
+cost = 50
+timeout_ms = 40000
+concurrency = 2
+
+[route.parse]
+kind = "raw_text"
+
+[route.caps]
+datacenter_proxy = true
+js = true

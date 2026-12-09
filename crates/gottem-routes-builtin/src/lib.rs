@@ -122,6 +122,98 @@ pub fn register_all(builder: RouteCatalogBuilder) -> Result<RouteCatalogBuilder,
     {
         b = add_kernel(b)?;
     }
+    #[cfg(feature = "decodo")]
+    {
+        b = add_decodo(b)?;
+    }
+    #[cfg(feature = "scrapingant")]
+    {
+        b = add_scrapingant(b)?;
+    }
+    #[cfg(feature = "scrapedo")]
+    {
+        b = add_scrapedo(b)?;
+    }
+    #[cfg(feature = "scrapeops")]
+    {
+        b = add_scrapeops(b)?;
+    }
+    #[cfg(feature = "context")]
+    {
+        b = add_context(b)?;
+    }
+    #[cfg(feature = "scrapfly")]
+    {
+        b = add_scrapfly(b)?;
+    }
+    #[cfg(feature = "hasdata")]
+    {
+        b = add_hasdata(b)?;
+    }
+    #[cfg(feature = "scrapingdog")]
+    {
+        b = add_scrapingdog(b)?;
+    }
+    #[cfg(feature = "scrapeninja")]
+    {
+        b = add_scrapeninja(b)?;
+    }
+    #[cfg(feature = "webscrapingai")]
+    {
+        b = add_webscrapingai(b)?;
+    }
+    #[cfg(feature = "zenscrape")]
+    {
+        b = add_zenscrape(b)?;
+    }
+    #[cfg(feature = "scrapestack")]
+    {
+        b = add_scrapestack(b)?;
+    }
+    #[cfg(feature = "firecrawl-free")]
+    {
+        b = add_firecrawl_free(b)?;
+    }
+    #[cfg(feature = "browserless-rest")]
+    {
+        b = add_browserless_rest(b)?;
+    }
+    #[cfg(feature = "jina")]
+    {
+        b = add_jina(b)?;
+    }
+    #[cfg(feature = "microlink")]
+    {
+        b = add_microlink(b)?;
+    }
+    #[cfg(feature = "phantomjscloud")]
+    {
+        b = add_phantomjscloud(b)?;
+    }
+    #[cfg(feature = "brightdata-fetch")]
+    {
+        b = add_brightdata_fetch(b)?;
+    }
+    #[cfg(feature = "tavily")]
+    {
+        b = add_tavily(b)?;
+    }
+    #[cfg(feature = "tinyfish")]
+    {
+        b = add_tinyfish(b)?;
+    }
+    #[cfg(feature = "exa")]
+    {
+        b = add_exa(b)?;
+    }
+    #[cfg(feature = "crawl4ai")]
+    {
+        b = add_crawl4ai(b)?;
+    }
+    #[cfg(feature = "scraperapi-free")]
+    {
+        b = add_scraperapi_free(b)?;
+    }
     // `local.crawl` is always loaded — it's the fallback engine for
     // `CrawlEngine::Local` / `CrawlEngine::Auto`. Cost 0, depends on no
     // external vendor; only matters if the caller installs the
@@ -130,11 +222,149 @@ pub fn register_all(builder: RouteCatalogBuilder) -> Result<RouteCatalogBuilder,
     Ok(b)
 }
 
+/// Verified synchronous decodo routes; quota activation is configured separately.
+#[cfg(feature = "decodo")]
+pub fn add_decodo(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/decodo.toml"))
+}
+
+/// Verified synchronous scrapingant routes; quota activation is configured separately.
+#[cfg(feature = "scrapingant")]
+pub fn add_scrapingant(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/scrapingant.toml"))
+}
+
+/// Verified synchronous scrapedo routes; quota activation is configured separately.
+#[cfg(feature = "scrapedo")]
+pub fn add_scrapedo(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/scrapedo.toml"))
+}
+
+/// Verified synchronous scrapeops routes; quota activation is configured separately.
+#[cfg(feature = "scrapeops")]
+pub fn add_scrapeops(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/scrapeops.toml"))
+}
+
+/// Verified synchronous context routes; quota activation is configured separately.
+#[cfg(feature = "context")]
+pub fn add_context(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/context.toml"))
+}
+
+/// scrapfly API routes; recurring quota activation is configured separately.
+#[cfg(feature = "scrapfly")]
+pub fn add_scrapfly(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/scrapfly.toml"))
+}
+
+/// hasdata API routes; recurring quota activation is configured separately.
+#[cfg(feature = "hasdata")]
+pub fn add_hasdata(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/hasdata.toml"))
+}
+
+/// scrapingdog API routes; recurring quota activation is configured separately.
+#[cfg(feature = "scrapingdog")]
+pub fn add_scrapingdog(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/scrapingdog.toml"))
+}
+
+/// scrapeninja API routes; recurring quota activation is configured separately.
+#[cfg(feature = "scrapeninja")]
+pub fn add_scrapeninja(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/scrapeninja.toml"))
+}
+
+/// webscrapingai API routes; recurring quota activation is configured separately.
+#[cfg(feature = "webscrapingai")]
+pub fn add_webscrapingai(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/webscrapingai.toml"))
+}
+
+/// zenscrape API routes; recurring quota activation is configured separately.
+#[cfg(feature = "zenscrape")]
+pub fn add_zenscrape(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/zenscrape.toml"))
+}
+
+/// scrapestack API routes; recurring quota activation is configured separately.
+#[cfg(feature = "scrapestack")]
+pub fn add_scrapestack(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/scrapestack.toml"))
+}
+
+/// firecrawl free API routes; recurring quota activation is configured separately.
+#[cfg(feature = "firecrawl-free")]
+pub fn add_firecrawl_free(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/firecrawl_free.toml"))
+}
+
+/// browserless rest API routes; recurring quota activation is configured separately.
+#[cfg(feature = "browserless-rest")]
+pub fn add_browserless_rest(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/browserless_rest.toml"))
+}
+
+/// jina API routes; recurring quota activation is configured separately.
+#[cfg(feature = "jina")]
+pub fn add_jina(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/jina.toml"))
+}
+
+/// microlink API routes; recurring quota activation is configured separately.
+#[cfg(feature = "microlink")]
+pub fn add_microlink(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/microlink.toml"))
+}
+
+/// phantomjscloud API routes; recurring quota activation is configured separately.
+#[cfg(feature = "phantomjscloud")]
+pub fn add_phantomjscloud(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/phantomjscloud.toml"))
+}
+
+/// brightdata fetch API routes; recurring quota activation is configured separately.
+#[cfg(feature = "brightdata-fetch")]
+pub fn add_brightdata_fetch(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/brightdata_fetch.toml"))
+}
+
+/// tavily API routes; recurring quota activation is configured separately.
+#[cfg(feature = "tavily")]
+pub fn add_tavily(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/tavily.toml"))
+}
+
+/// tinyfish API routes; recurring quota activation is configured separately.
+#[cfg(feature = "tinyfish")]
+pub fn add_tinyfish(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/tinyfish.toml"))
+}
+
+/// exa API routes; recurring quota activation is configured separately.
+#[cfg(feature = "exa")]
+pub fn add_exa(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/exa.toml"))
+}
+
+/// crawl4ai API routes; recurring quota activation is configured separately.
+#[cfg(feature = "crawl4ai")]
+pub fn add_crawl4ai(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/crawl4ai.toml"))
+}
+
 /// Local crawl coordinator route. No vendor; uses the scrape ladder for
 /// per-URL fetches and spider's link extractor on the bytes already
 /// fetched. Always present in the builtin catalog.
 pub fn add_local(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
     b.add_toml(include_str!("../routes/local.toml"))
+}
+
+/// ScraperAPI variants with a provider-side credit ceiling per request.
+#[cfg(feature = "scraperapi-free")]
+pub fn add_scraperapi_free(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchError> {
+    b.add_toml(include_str!("../routes/scraperapi_free.toml"))
 }
 
 /// Spider — JSONL streaming, Bearer auth. 4 routes spanning T4 (HTTP) → T7 (smart unblocker).
@@ -287,6 +517,8 @@ pub fn add_kernel(b: RouteCatalogBuilder) -> Result<RouteCatalogBuilder, FetchEr
 /// Raw access to the embedded TOML strings. Useful for displaying the shipped catalog
 /// in CLI output (e.g. `gottem routes show <vendor>`) or for tests.
 pub mod embedded {
+    #[cfg(feature = "scraperapi-free")]
+    pub const SCRAPERAPI_FREE: &str = include_str!("../routes/scraperapi_free.toml");
     #[cfg(feature = "spider-cloud")]
     pub const SPIDER_CLOUD: &str = include_str!("../routes/spider_cloud.toml");
     #[cfg(feature = "firecrawl")]
@@ -325,4 +557,48 @@ pub mod embedded {
     pub const DATAFORSEO: &str = include_str!("../routes/dataforseo.toml");
     #[cfg(feature = "kernel")]
     pub const KERNEL: &str = include_str!("../routes/kernel.toml");
+    #[cfg(feature = "decodo")]
+    pub const DECODO: &str = include_str!("../routes/decodo.toml");
+    #[cfg(feature = "scrapingant")]
+    pub const SCRAPINGANT: &str = include_str!("../routes/scrapingant.toml");
+    #[cfg(feature = "scrapedo")]
+    pub const SCRAPEDO: &str = include_str!("../routes/scrapedo.toml");
+    #[cfg(feature = "scrapeops")]
+    pub const SCRAPEOPS: &str = include_str!("../routes/scrapeops.toml");
+    #[cfg(feature = "context")]
+    pub const CONTEXT: &str = include_str!("../routes/context.toml");
+    #[cfg(feature = "scrapfly")]
+    pub const SCRAPFLY: &str = include_str!("../routes/scrapfly.toml");
+    #[cfg(feature = "hasdata")]
+    pub const HASDATA: &str = include_str!("../routes/hasdata.toml");
+    #[cfg(feature = "scrapingdog")]
+    pub const SCRAPINGDOG: &str = include_str!("../routes/scrapingdog.toml");
+    #[cfg(feature = "scrapeninja")]
+    pub const SCRAPENINJA: &str = include_str!("../routes/scrapeninja.toml");
+    #[cfg(feature = "webscrapingai")]
+    pub const WEBSCRAPINGAI: &str = include_str!("../routes/webscrapingai.toml");
+    #[cfg(feature = "zenscrape")]
+    pub const ZENSCRAPE: &str = include_str!("../routes/zenscrape.toml");
+    #[cfg(feature = "scrapestack")]
+    pub const SCRAPESTACK: &str = include_str!("../routes/scrapestack.toml");
+    #[cfg(feature = "firecrawl-free")]
+    pub const FIRECRAWL_FREE: &str = include_str!("../routes/firecrawl_free.toml");
+    #[cfg(feature = "browserless-rest")]
+    pub const BROWSERLESS_REST: &str = include_str!("../routes/browserless_rest.toml");
+    #[cfg(feature = "jina")]
+    pub const JINA: &str = include_str!("../routes/jina.toml");
+    #[cfg(feature = "microlink")]
+    pub const MICROLINK: &str = include_str!("../routes/microlink.toml");
+    #[cfg(feature = "phantomjscloud")]
+    pub const PHANTOMJSCLOUD: &str = include_str!("../routes/phantomjscloud.toml");
+    #[cfg(feature = "brightdata-fetch")]
+    pub const BRIGHTDATA_FETCH: &str = include_str!("../routes/brightdata_fetch.toml");
+    #[cfg(feature = "tavily")]
+    pub const TAVILY: &str = include_str!("../routes/tavily.toml");
+    #[cfg(feature = "tinyfish")]
+    pub const TINYFISH: &str = include_str!("../routes/tinyfish.toml");
+    #[cfg(feature = "exa")]
+    pub const EXA: &str = include_str!("../routes/exa.toml");
+    #[cfg(feature = "crawl4ai")]
+    pub const CRAWL4AI: &str = include_str!("../routes/crawl4ai.toml");
 }

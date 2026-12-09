@@ -1,0 +1,70 @@
+# Decodo Web Data API, verified 2026-12-09.
+# Docs: https://help.decodo.com/docs/web-data-api-scrape-real-time-requests
+#       https://help.decodo.com/docs/web-data-api-scrape-parameters
+# DECODO_API_KEY must be a NEW Web Data API key, not a legacy Basic token.
+# No verified per-response usage field: free-only requires an operator-confirmed
+# upper bound and retains that reservation when actual usage is not reported.
+# `cost` is only the legacy scheduling estimate, never a free-account allowance.
+
+[[route]]
+id = "decodo.basic"
+adapter = "http_json"
+endpoint = "https://data.decodo.com/v1/scrape"
+method = "POST"
+tier = 4
+cost = 10
+timeout_ms = 150000
+concurrency = 4
+
+[route.auth]
+kind = "bearer"
+env = "DECODO_API_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","proxy_pool":"standard","parse":false,"markdown":false}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.results[0].content"
+
+[route.caps]
+datacenter_proxy = true
+geo = true
+
+[route.geo]
+kind = "body"
+param = "geo"
+case = "upper"
+
+[[route]]
+id = "decodo.js"
+adapter = "http_json"
+endpoint = "https://data.decodo.com/v1/scrape"
+method = "POST"
+tier = 5
+cost = 50
+timeout_ms = 150000
+concurrency = 4
+
+[route.auth]
+kind = "bearer"
+env = "DECODO_API_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","proxy_pool":"standard","headless":"html","parse":false,"markdown":false}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.results[0].content"
+
+[route.caps]
+datacenter_proxy = true
+js = true
+geo = true
+
+[route.geo]
+kind = "body"
+param = "geo"
+case = "upper"

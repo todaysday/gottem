@@ -1,0 +1,68 @@
+# ScrapingAnt v2 general, verified 2026-12-09.
+# Docs: https://docs.scrapingant.com/request-response-format
+#       https://docs.scrapingant.com/credits-cost
+# Raw target response (HTML or JSON), never the AI /extract endpoint.
+# Free-only account limits and per-attempt caps are configured independently.
+
+[[route]]
+id = "scrapingant.basic"
+adapter = "direct_http"
+endpoint = "https://api.scrapingant.com/v2/general?url={{url}}&browser=false&proxy_type=datacenter"
+method = "GET"
+tier = 4
+cost = 10
+timeout_ms = 65000
+concurrency = 1
+
+[route.auth]
+kind = "api_key"
+header = "x-api-key"
+env = "SCRAPINGANT_API_KEY"
+
+[route.parse]
+kind = "raw_text"
+
+[route.cost_extract]
+kind = "header"
+name = "Ant-credits-cost"
+unit = "credits"
+
+[route.caps]
+datacenter_proxy = true
+geo = true
+
+[route.geo]
+kind = "query"
+param = "proxy_country"
+
+[[route]]
+id = "scrapingant.js"
+adapter = "direct_http"
+endpoint = "https://api.scrapingant.com/v2/general?url={{url}}&browser=true&proxy_type=datacenter"
+method = "GET"
+tier = 5
+cost = 50
+timeout_ms = 65000
+concurrency = 1
+
+[route.auth]
+kind = "api_key"
+header = "x-api-key"
+env = "SCRAPINGANT_API_KEY"
+
+[route.parse]
+kind = "raw_text"
+
+[route.cost_extract]
+kind = "header"
+name = "Ant-credits-cost"
+unit = "credits"
+
+[route.caps]
+datacenter_proxy = true
+js = true
+geo = true
+
+[route.geo]
+kind = "query"
+param = "proxy_country"

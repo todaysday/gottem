@@ -9,6 +9,10 @@
 
 #![forbid(unsafe_code)]
 
+mod domains;
+mod free_only;
+mod ordered;
+
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use std::time::Instant;
@@ -17,8 +21,8 @@ use anyhow::{anyhow, bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use gottem_core::{
     AdapterRegistry, AuthSpec, Budget, CancelToken, Capabilities, HedgeConfig, LadderStrategy,
-    Orchestrator, Route, RouteCatalog, RouteCatalogBuilder, ScrapeRequest, ScrapeResponse, Tier,
-    Validator,
+    Orchestrator, RetryStrategy, Route, RouteCatalog, RouteCatalogBuilder, ScrapeRequest,
+    ScrapeResponse, Tier, Validator,
 };
 use url::Url;
 
@@ -56,6 +60,16 @@ enum Cmd {
         #[command(subcommand)]
         action: RoutesAction,
     },
+    /// Inspect the persistent free quota ledger without making network requests.
+    Quotas {
+        #[command(subcommand)]
+        action: free_only::QuotaAction,
+    },
+    /// Inspect or reset persistent domain/provider failure history.
+    Domains {
+        #[command(subcommand)]
+        action: domains::DomainAction,
+    },
 }
 
 #[derive(Subcommand)]
@@ -75,6 +89,13 @@ struct FetchArgs {
     /// URL to scrape.
     url: String,
 
+    /// Use the local, sequential, quota-guarded pool. Always emits a JSON report.
+    #[arg(long)]
+    free_only: bool,
+
+    #[command(flatten)]
+    free: free_only::FreeArgs,
+
     /// Mode: ladder = lowest-cost first sequential, race = parallel across selected routes.
     #[arg(long, value_enum, default_value_t = Mode::Ladder)]
     mode: Mode,
@@ -91,7 +112,7 @@ struct FetchArgs {
     #[arg(long, default_value_t = 9)]
     tier_max: u8,
 
-    /// Explicit comma-separated list of route IDs (for race mode, or to override the ladder selection).
+    /// Strict ordered allowlist of route IDs; no route outside this list may run.
     #[arg(long, value_delimiter = ',')]
     routes: Vec<String>,
 
@@ -289,6 +310,8 @@ async fn main() -> Result<()> {
         Cmd::Probe(args) => run_probe(args, config).await,
         Cmd::Crawl(args) => run_crawl(args, config).await,
         Cmd::Routes { action } => run_routes(action, config),
+        Cmd::Quotas { action } => free_only::run_quota_action(action),
+        Cmd::Domains { action } => domains::run(action),
     }
 }
 
@@ -309,6 +332,12 @@ fn build_catalog(config_path: Option<&std::path::Path>) -> Result<Arc<RouteCatal
     builder = gottem_routes_builtin::register_all(builder)
         .map_err(|e| anyhow!("loading builtin routes: {e}"))?;
     if let Some(path) = config_path {
+        if !std::fs::metadata(path)
+            .with_context(|| format!("reading {}", path.display()))?
+            .is_file()
+        {
+            bail!("route configuration must be a regular file");
+        }
         let toml =
             std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
         builder = builder
@@ -350,12 +379,17 @@ fn build_adapters() -> Arc<AdapterRegistry> {
 // ============================================================================
 
 async fn run_fetch(args: FetchArgs, config_path: Option<&std::path::Path>) -> Result<()> {
+    // Policy validation must precede remote dispatch: combining --free-only with
+    // --remote must never contact the hosted (potentially billable) API.
+    if args.free_only {
+        return free_only::run(args, config_path).await;
+    }
     // --remote: hand the fetch to the hosted API instead of running locally. Nothing
     // local is built — no catalog, no adapters, no spider/reqwest client.
     if args.remote {
         return run_fetch_remote(args).await;
     }
-    let catalog = build_catalog(config_path)?;
+    let catalog = ordered::filter_catalog(build_catalog(config_path)?, &args.routes)?;
     let adapters = build_adapters();
     let url = Url::parse(&args.url).with_context(|| format!("invalid URL: {}", args.url))?;
     let tier_min = Tier::from_u8(args.tier_min).map_err(|e| anyhow!(e))?;
@@ -377,13 +411,7 @@ async fn run_fetch(args: FetchArgs, config_path: Option<&std::path::Path>) -> Re
     let started = Instant::now();
     let resp = match args.mode {
         Mode::Ladder => {
-            let strategy = Arc::new(LadderStrategy::new(
-                catalog.clone(),
-                tier_min,
-                tier_max,
-                req.required_caps,
-                args.max_retries,
-            ));
+            let strategy = fetch_strategy(&catalog, &args, tier_min, tier_max, req.required_caps)?;
             orch.fetch(req, strategy, cancel).await?
         }
         Mode::Race => {
@@ -399,17 +427,13 @@ async fn run_fetch(args: FetchArgs, config_path: Option<&std::path::Path>) -> Re
             if ids.is_empty() {
                 bail!("race mode needs --routes or at least one route at tier {tier_min:?}");
             }
-            let id_refs: Vec<&str> = ids.iter().map(String::as_str).collect();
+            let selected =
+                ordered::select_routes(&catalog, &ids, tier_min, tier_max, req.required_caps)?;
+            let id_refs: Vec<&str> = selected.iter().map(|route| route.id.as_ref()).collect();
             orch.fetch_race(req, &id_refs, cancel).await?
         }
         Mode::Hedge => {
-            let strategy = Arc::new(LadderStrategy::new(
-                catalog.clone(),
-                tier_min,
-                tier_max,
-                req.required_caps,
-                args.max_retries,
-            ));
+            let strategy = fetch_strategy(&catalog, &args, tier_min, tier_max, req.required_caps)?;
             let hedge_cfg = HedgeConfig {
                 delay: std::time::Duration::from_millis(args.hedge_delay_ms),
                 max_hedges: args.hedge_count,
@@ -419,11 +443,17 @@ async fn run_fetch(args: FetchArgs, config_path: Option<&std::path::Path>) -> Re
         }
     };
     let elapsed = started.elapsed();
+    // Orchestration owns a separate per-request budget. The outer seed Budget
+    // never records spend and therefore must not be used as a usage report.
+    let spent = resp
+        .metadata
+        .get("budget_spent_milli")
+        .and_then(|v| v.as_u64());
 
     match args.format {
         Format::Content => {
             if args.show_meta {
-                emit_meta_stderr(&resp, elapsed, budget.spent());
+                emit_meta_stderr(&resp, elapsed, spent.unwrap_or(resp.cost_milli));
             }
             if let Some(c) = resp.content_str() {
                 print!("{c}");
@@ -439,12 +469,41 @@ async fn run_fetch(args: FetchArgs, config_path: Option<&std::path::Path>) -> Re
                 "elapsed_ms": elapsed.as_millis() as u64,
                 "content_bytes": resp.content_len(),
                 "content": resp.content_str_lossy(),
-                "budget_spent_milli": budget.spent(),
+                "budget_spent_milli": spent,
+                "cost_actual_units": resp.cost_actual_units,
+                "cost_actual_unit": resp.cost_actual_unit,
             });
             println!("{v}");
         }
     }
     Ok(())
+}
+
+fn fetch_strategy(
+    catalog: &Arc<RouteCatalog>,
+    args: &FetchArgs,
+    tier_min: Tier,
+    tier_max: Tier,
+    caps: Capabilities,
+) -> Result<Arc<dyn RetryStrategy>> {
+    if args.routes.is_empty() {
+        Ok(Arc::new(LadderStrategy::new(
+            catalog.clone(),
+            tier_min,
+            tier_max,
+            caps,
+            args.max_retries,
+        )))
+    } else {
+        Ok(Arc::new(ordered::OrderedStrategy::new(
+            catalog,
+            &args.routes,
+            tier_min,
+            tier_max,
+            caps,
+            args.max_retries,
+        )?))
+    }
 }
 
 fn emit_meta_stderr(resp: &ScrapeResponse, elapsed: std::time::Duration, budget_spent: u64) {
@@ -697,6 +756,7 @@ fn routes_list(catalog: &RouteCatalog) -> Result<()> {
 
 fn routes_validate(catalog: &RouteCatalog) -> Result<()> {
     let mut warnings = 0usize;
+    let credentials = ScrapeRequest::get(Url::parse("https://example.invalid/")?);
     let mut required: Vec<(String, String)> = Vec::new(); // (route_id, env_name)
     for r in catalog.all() {
         for env_name in route_env_vars(r) {
@@ -704,8 +764,11 @@ fn routes_validate(catalog: &RouteCatalog) -> Result<()> {
         }
     }
     for (route_id, env_name) in &required {
-        if std::env::var(env_name).is_err() {
-            eprintln!("WARN  {route_id}: missing env var {env_name}");
+        if credentials
+            .resolve_env(env_name)
+            .map_or(true, |value| value.trim().is_empty())
+        {
+            eprintln!("WARN  {route_id}: missing credential {env_name} (or {env_name}_FILE)");
             warnings += 1;
         }
     }
@@ -903,9 +966,22 @@ fn env_vars_for_template(template: &str) -> Vec<String> {
 /// Combined env-var list: AuthSpec + endpoint template references. Deduped, preserves order.
 fn route_env_vars(route: &Route) -> Vec<String> {
     let mut envs = env_vars_for_auth(&route.auth);
-    for e in env_vars_for_template(route.endpoint.as_str()) {
-        if !envs.contains(&e) {
-            envs.push(e);
+    let mut templates = vec![route.endpoint.as_str()];
+    for (name, value) in &route.headers {
+        templates.extend([name.as_str(), value.as_str()]);
+    }
+    match &route.body {
+        gottem_core::BodyTemplate::Json { template } => templates.push(template),
+        gottem_core::BodyTemplate::Form { fields } => {
+            templates.extend(fields.iter().map(|(_, value)| value.as_str()));
+        }
+        _ => {}
+    }
+    for template in templates {
+        for e in env_vars_for_template(template) {
+            if !envs.contains(&e) {
+                envs.push(e);
+            }
         }
     }
     envs

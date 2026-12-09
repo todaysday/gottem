@@ -1,0 +1,33 @@
+# Firecrawl v2 raw HTML, verified 2026-12-09.
+# https://www.firecrawl.dev/pricing — current Free plan renews monthly.
+# https://docs.firecrawl.dev/api-reference/endpoint/scrape
+# No generated extraction, enhanced-proxy retry, or per-page file parsing.
+# The existing v1 Markdown routes remain separate. Free-only eligibility and
+# actual account credit balance are supplied by the operator's quota config.
+
+[[route]]
+id = "firecrawl.raw_html"
+output_format = "html"
+adapter = "http_json"
+endpoint = "https://api.firecrawl.dev/v2/scrape"
+method = "POST"
+tier = 5
+cost = 10
+timeout_ms = 35000
+concurrency = 2
+
+[route.auth]
+kind = "bearer"
+env = "FIRECRAWL_API_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","formats":["rawHtml"],"onlyMainContent":false,"maxAge":0,"timeout":25000,"proxy":"basic","parsers":[]}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.data.rawHtml"
+
+[route.caps]
+js = true
+datacenter_proxy = true

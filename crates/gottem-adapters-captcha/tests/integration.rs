@@ -26,6 +26,7 @@ fn captcha_route() -> Route {
         headers: vec![],
         body: Default::default(),
         parse: Default::default(),
+        output_format: Default::default(),
         validate: vec![],
         tier: Tier::T9,
         cost: 200,

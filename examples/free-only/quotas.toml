@@ -1,0 +1,655 @@
+# All accounts and routes are disabled. No provider request is possible from
+# this template alone. See docs/free-only.md and docs/providers.md.
+# Public marketing limits are NOT verified account balances.
+# Supply limit, initial_remaining, verified_at, billing_timezone, period_start,
+# reset_at and a safe max_units per route before explicitly enabling it.
+# Only verified free_recurring balances qualify; never include signup/trial grants.
+# Credentials are environment variables or NAME_FILE secrets, never this file.
+# Unit names are exact: a route's actual-cost unit must match its account unit.
+# Automatic reset policies require verified UTC anchors; keep manual unless
+# the initial period/reset exactly matches that provider's confirmed schedule.
+version = 1
+allow_paid = false
+route_order = [
+  "decodo.basic",
+  "zenrows.basic",
+  "scraperapi.free.basic",
+  "scrapingant.basic",
+  "scrapedo.basic",
+  "scrapeops.basic",
+  "scrapeninja.basic",
+  "hasdata.basic",
+  "scrapingdog.basic",
+  "webscrapingai.basic",
+  "zenscrape.basic",
+  "jina.reader.html",
+  "brightdata.fetch",
+  "firecrawl.raw_html",
+  "context.html",
+  "crawl4ai.html",
+  "decodo.js",
+  "zenrows.js",
+  "scraperapi.free.js",
+  "scrapingant.js",
+  "scrapedo.js",
+  "scrapeops.js",
+  "scrapeninja.js",
+  "hasdata.js",
+  "scrapingdog.js",
+  "webscrapingai.js",
+  "browserless.content",
+  "jina.reader.html.js",
+  "microlink.html",
+]
+
+[[accounts]]
+id = "decodo-main"
+provider = "decodo"
+product = "web-data-api"
+enabled = false
+kind = "free_recurring"
+unit = "requests"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "decodo.basic"
+account = "decodo-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "decodo.js"
+account = "decodo-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "zenrows-main"
+provider = "zenrows"
+product = "fetch-account-free"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "zenrows.basic"
+account = "zenrows-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "zenrows.js"
+account = "zenrows-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "zenrows.premium"
+account = "zenrows-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "scraperapi-main"
+provider = "scraperapi"
+product = "scraping-api-free"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "scraperapi.free.basic"
+account = "scraperapi-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "scraperapi.free.js"
+account = "scraperapi-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "scrapingant-main"
+provider = "scrapingant"
+product = "scraping-api-v2"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "scrapingant.basic"
+account = "scrapingant-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "scrapingant.js"
+account = "scrapingant-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "scrapedo-main"
+provider = "scrapedo"
+product = "scraping-api"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "scrapedo.basic"
+account = "scrapedo-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "scrapedo.js"
+account = "scrapedo-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "scrapeops-main"
+provider = "scrapeops"
+product = "proxy-api"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "scrapeops.basic"
+account = "scrapeops-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "scrapeops.js"
+account = "scrapeops-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "brightdata-main"
+provider = "brightdata"
+product = "fetch-api"
+enabled = false
+kind = "free_recurring"
+unit = "records"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "brightdata.fetch"
+account = "brightdata-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "context-main"
+provider = "context"
+product = "html-api"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "context.html"
+account = "context-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "scrapfly-main"
+provider = "scrapfly"
+product = "scrape-api"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "scrapfly.basic"
+account = "scrapfly-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "scrapfly.js"
+account = "scrapfly-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "hasdata-main"
+provider = "hasdata"
+product = "web-scraping-api"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "hasdata.basic"
+account = "hasdata-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "hasdata.js"
+account = "hasdata-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "scrapingdog-main"
+provider = "scrapingdog"
+product = "web-scraping-api"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "scrapingdog.basic"
+account = "scrapingdog-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "scrapingdog.js"
+account = "scrapingdog-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "scrapeninja-main"
+provider = "scrapeninja"
+product = "apiroad-scrapeninja"
+enabled = false
+kind = "free_recurring"
+unit = "billing_points"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "scrapeninja.basic"
+account = "scrapeninja-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "scrapeninja.js"
+account = "scrapeninja-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "webscrapingai-main"
+provider = "webscrapingai"
+product = "html-api"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "webscrapingai.basic"
+account = "webscrapingai-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "webscrapingai.js"
+account = "webscrapingai-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "zenscrape-main"
+provider = "zenscrape"
+product = "scraping-api"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "zenscrape.basic"
+account = "zenscrape-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "scrapestack-main"
+provider = "scrapestack"
+product = "scraping-api-noncommercial"
+enabled = false
+kind = "free_recurring"
+unit = "requests"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "scrapestack.basic"
+account = "scrapestack-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "firecrawl-main"
+provider = "firecrawl"
+product = "scrape-v2"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "firecrawl.raw_html"
+account = "firecrawl-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "browserless-main"
+provider = "browserless"
+product = "rest-content"
+enabled = false
+kind = "free_recurring"
+unit = "units"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "browserless.content"
+account = "browserless-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "jina-main"
+provider = "jina"
+product = "anonymous-reader-ip"
+enabled = false
+kind = "free_recurring"
+unit = "requests"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "jina.reader.html"
+account = "jina-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "jina.reader.html.js"
+account = "jina-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "microlink-main"
+provider = "microlink"
+product = "html-free"
+enabled = false
+kind = "free_recurring"
+unit = "requests"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "microlink.html"
+account = "microlink-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[routes]]
+id = "microlink.html.keyed"
+account = "microlink-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "phantomjscloud-main"
+provider = "phantomjscloud"
+product = "browser-api"
+enabled = false
+kind = "free_recurring"
+unit = "provider_credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "phantomjscloud.html"
+account = "phantomjscloud-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "crawl4ai-main"
+provider = "crawl4ai"
+product = "hosted-scrape"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "crawl4ai.html"
+account = "crawl4ai-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "tavily-main"
+provider = "tavily"
+product = "basic-extract"
+enabled = false
+kind = "free_recurring"
+unit = "credits"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "tavily.document"
+account = "tavily-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "tinyfish-main"
+provider = "tinyfish"
+product = "tinyfetch-free"
+enabled = false
+kind = "free_recurring"
+unit = "urls"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "tinyfish.document"
+account = "tinyfish-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>
+
+[[accounts]]
+id = "exa-main"
+provider = "exa"
+product = "contents-text"
+enabled = false
+kind = "free_recurring"
+unit = "dollars"
+hard_cap_verified = false
+reset_policy = "manual"
+# limit = <verified recurring free limit>
+# initial_remaining = <verified current recurring free balance>
+# verified_at = "<RFC3339 timestamp>"
+# billing_timezone = "<verified timezone>"
+# period_start = "<RFC3339 timestamp>"
+# reset_at = "<RFC3339 timestamp>"
+
+[[routes]]
+id = "exa.document"
+account = "exa-main"
+enabled = false
+# max_units = <verified upper bound for this route, in the account unit>

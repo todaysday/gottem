@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-09",
+  "purpose": "Public recurring-free plan facts and route-specific cost bounds; this is not runtime account configuration.",
+  "scope": "Group A providers, extracted-document providers, and existing ZenRows/ScraperAPI accounts. Other provider audits are maintained separately.",
+  "activation_requires_account_verification": true,
+  "notes": [
+    "Every route remains disabled until the real account's renewable allowance, remaining balance, period, zero-paid hard cap, and maximum attempt cost are verified.",
+    "A null safe_max_attempt_cost is unknown and cannot authorize a dispatch. A base price is not a worst-case bound.",
+    "All route variants and other products consuming one provider balance must share one ledger account. These allowances must not be added across variants.",
+    "Units are ledger identifiers, not interchangeable measures. Route.cost is a legacy estimated cost for scheduling, not a quota amount or conversion rate.",
+    "An unknown or invalid actual-usage field retains the entire reservation. A provider error alone never proves that usage was zero.",
+    "Monthly recurrence does not establish a calendar day or timezone. Only TinyFish's documented daily 00:00 UTC boundary is fully specified here."
+  ],
+  "providers": [
+    {
+      "provider": "scrapfly",
+      "product": "Scrape API",
+      "env": "SCRAPFLY_API_KEY",
+      "unit": "credits",
+      "free_allowance": {"amount": 1000, "period": "month", "reset_timezone": null},
+      "routes": [
+        {"id": "scrapfly.basic", "base_cost": 1, "safe_max_attempt_cost": null},
+        {"id": "scrapfly.js", "base_cost": 6, "safe_max_attempt_cost": null}
+      ],
+      "confirmed_usage": {"kind": "header", "name": "X-Scrapfly-Api-Cost", "unit": "credits"},
+      "constraints": ["Response and browser bandwidth can add cost. cost_budget is not a bandwidth-inclusive bound; these routes remain ineligible until a real bound is established."],
+      "sources": ["https://scrapfly.io/pricing", "https://scrapfly.io/docs/scrape-api/billing", "https://scrapfly.io/docs/scrape-api/getting-started"]
+    },
+    {
+      "provider": "hasdata",
+      "product": "Web Scraping API",
+      "env": "HASDATA_API_KEY",
+      "unit": "credits",
+      "free_allowance": {"amount": 1000, "period": "month", "reset_timezone": null},
+      "routes": [
+        {"id": "hasdata.basic", "safe_max_attempt_cost": 1},
+        {"id": "hasdata.js", "safe_max_attempt_cost": 10}
+      ],
+      "confirmed_usage": null,
+      "constraints": ["Fixed datacenter proxy tier, no screenshot or AI extraction. All HasData APIs share the balance. HasData and its former name Scrape-it.cloud are one provider."],
+      "sources": ["https://hasdata.com/prices", "https://docs.hasdata.com/apis/web-scraping-api/request-cost", "https://docs.hasdata.com/apis/web-scraping-api/api-params"]
+    },
+    {
+      "provider": "scrapingdog",
+      "product": "Web Scraping API",
+      "env": "SCRAPINGDOG_API_KEY",
+      "unit": "credits",
+      "free_allowance": {"amount": 100, "period": "month", "reset_timezone": null},
+      "routes": [
+        {"id": "scrapingdog.basic", "safe_max_attempt_cost": 1},
+        {"id": "scrapingdog.js", "safe_max_attempt_cost": 5}
+      ],
+      "confirmed_usage": null,
+      "constraints": ["Current pricing lists 100 monthly free credits; an older overview still lists 200. Verify the actual account rather than using the larger stale allowance. No premium flags are enabled."],
+      "sources": ["https://www.scrapingdog.com/pricing/", "https://www.scrapingdog.com/documentation/web-scraping-api/"]
+    },
+    {
+      "provider": "scrapeninja",
+      "product": "ScrapeNinja through APIRoad",
+      "env": "SCRAPENINJA_APIROAD_KEY",
+      "unit": "billing_points",
+      "free_allowance": {"amount": 100, "period": "month", "reset_timezone": null},
+      "routes": [
+        {"id": "scrapeninja.basic", "safe_max_attempt_cost": 1},
+        {"id": "scrapeninja.js", "safe_max_attempt_cost": 7}
+      ],
+      "confirmed_usage": null,
+      "constraints": ["APIRoad's free subscription has a published hard limit. One rendered request uses seven basic-request billing points from the same pool. RapidAPI is a separate subscription and must not inherit these terms."],
+      "sources": ["https://apiroad.net/marketplace/apis/scrapeninja", "https://scrapeninja.net/docs/api-reference/scrape/", "https://scrapeninja.net/docs/api-reference/scrape-js/"]
+    },
+    {
+      "provider": "webscrapingai",
+      "product": "Original HTML API",
+      "env": "WEBSCRAPINGAI_API_KEY",
+      "unit": "credits",
+      "free_allowance": {"amount": 2000, "period": "month", "reset_timezone": null},
+      "routes": [
+        {"id": "webscrapingai.basic", "safe_max_attempt_cost": 1},
+        {"id": "webscrapingai.js", "safe_max_attempt_cost": 5}
+      ],
+      "confirmed_usage": null,
+      "constraints": ["Fixed datacenter proxy tier; no automatic proxy escalation or AI endpoint. Paid top-ups and replenishment must be disabled."],
+      "sources": ["https://webscraping.ai/", "https://webscraping.ai/docs"]
+    },
+    {
+      "provider": "zenscrape",
+      "product": "Web Scraping API",
+      "env": "ZENSCRAPE_API_KEY",
+      "unit": "credits",
+      "free_allowance": {"amount": 1000, "period": "month", "reset_timezone": null},
+      "routes": [{"id": "zenscrape.basic", "safe_max_attempt_cost": 1}],
+      "confirmed_usage": null,
+      "constraints": ["Standard proxies only; premium=false and render=false. Public comparison documents one credit per standard request and no bandwidth metering. Account hard-stop behavior still requires verification."],
+      "sources": ["https://zenscrape.com/", "https://zenscrape.com/netnut-alternative/", "https://zenscrape.com/how-to-use-a-web-scraping-api-for-free/"]
+    },
+    {
+      "provider": "scrapestack",
+      "product": "Scrape API",
+      "env": "SCRAPESTACK_API_KEY",
+      "unit": "requests",
+      "free_allowance": {"amount": 100, "period": "month", "reset_timezone": null},
+      "routes": [{"id": "scrapestack.basic", "safe_max_attempt_cost": 1}],
+      "confirmed_usage": null,
+      "constraints": ["Free use is non-commercial. HTTPS is required and is now documented on all plans. render_js=0 and premium_proxy=0. Generic overage billing language requires account-specific zero-paid hard-cap verification."],
+      "sources": ["https://scrapestack.com/pricing", "https://docs.apilayer.com/scrapestack/docs/getting-started", "https://docs.apilayer.com/scrapestack/docs/api-features"]
+    },
+    {
+      "provider": "tavily",
+      "product": "Extract basic",
+      "env": "TAVILY_API_KEY",
+      "unit": "credits",
+      "free_allowance": {"amount": 1000, "period": "month", "reset_day": 1, "reset_timezone": null},
+      "routes": [{"id": "tavily.document", "safe_max_attempt_cost": 1, "content_origin": "extracted_document"}],
+      "confirmed_usage": {"kind": "json_path", "path": "$.usage.credits", "unit": "credits"},
+      "constraints": ["Exactly one URL and basic extraction; one credit is charged per five successful extracts. Zero actual usage is valid. PAYG must be disabled. This route is an opt-in extracted JSON document, not original HTML."],
+      "sources": ["https://www.tavily.com/pricing", "https://docs.tavily.com/documentation/api-credits", "https://docs.tavily.com/documentation/api-reference/endpoint/extract"]
+    },
+    {
+      "provider": "tinyfish",
+      "product": "TinyFetch Hobby",
+      "env": "TINYFISH_API_KEY",
+      "unit": "urls",
+      "free_allowance": {"amount": 1000, "period": "day", "reset_time": "00:00:00", "reset_timezone": "UTC"},
+      "routes": [{"id": "tinyfish.document", "safe_max_attempt_cost": 1, "content_origin": "extracted_document"}],
+      "confirmed_usage": null,
+      "constraints": ["Exactly one URL. Free allowance counts successful URLs; absent confirmed usage still retains the reservation. Disable wallet spending and automatic reload. Builder pricing and welcome wallet funds are excluded. JSON is a deterministic extracted document tree, not original source JSON."],
+      "sources": ["https://www.tinyfish.ai/pricing", "https://docs.tinyfish.ai/tinyfetch/reference", "https://docs.tinyfish.ai/tinyfetch/api/fetch"]
+    },
+    {
+      "provider": "exa",
+      "product": "Contents text on Starter",
+      "env": "EXA_API_KEY",
+      "unit": "dollars",
+      "free_allowance": {"amount": 10, "currency": "USD", "period": "month", "reset_day": 1, "reset_timezone": null},
+      "routes": [{"id": "exa.document", "safe_max_attempt_cost": 0.001, "content_origin": "extracted_document"}],
+      "confirmed_usage": null,
+      "constraints": ["Exactly one URL, text only, no highlights, summary, or subpages. Current price is USD 1 per 1000 text pages. costDollars is explicitly an estimate and must never refund a reservation. Ignore one-off onboarding bonuses and disable paid balances/automatic recharge. Text is cleaned Markdown inside an extracted JSON document."],
+      "sources": ["https://exa.ai/pricing", "https://exa.ai/docs/reference/get-contents", "https://exa.ai/docs/contents/quickstart"]
+    },
+    {
+      "provider": "crawl4ai",
+      "product": "Cloud scrape on verified Free plan",
+      "env": "CRAWL4AI_API_KEY",
+      "unit": "credits",
+      "free_allowance": {"amount": 1000, "period": "month", "reset_timezone": null},
+      "routes": [{"id": "crawl4ai.html", "safe_max_attempt_cost": 3}],
+      "confirmed_usage": {"kind": "json_path", "path": "$.usage.credits", "unit": "credits"},
+      "constraints": ["Email verification is required for ongoing Free access; temporary passes are excluded. One URL, engine=auto, proxy=standard, no country or paid proxy multiplier. The fixed route's documented tiers range from 0.1 to 3 credits. Returns HTML rather than Markdown or AI extraction."],
+      "sources": ["https://crawl4ai.com/pricing/", "https://crawl4ai.com/tools/scrape", "https://api.crawl4ai.com/llms.txt", "https://crawl4ai.com/docs/toolkit"]
+    },
+    {
+      "provider": "zenrows",
+      "product": "Fetch on a claimed Free account",
+      "env": "ZENROWS_API_KEY",
+      "unit": "credits",
+      "free_allowance": {"amount": 5000, "period": "month", "reset_timezone": null},
+      "routes": [
+        {"id": "zenrows.basic", "safe_max_attempt_cost": 1},
+        {"id": "zenrows.js", "safe_max_attempt_cost": 5},
+        {"id": "zenrows.premium", "safe_max_attempt_cost": 25}
+      ],
+      "confirmed_usage": null,
+      "constraints": ["Existing v1 Fetch endpoint remains current. Fixed manual parameters; no mode=auto, standalone Browser, or js_instructions. All products share one account balance. Free has no paid top-up packs; unclaimed agent onboarding accounts are not renewable. Current public docs do not verify the legacy Zr-Cost credit unit; no conversion from X-Request-Cost is assumed."],
+      "sources": ["https://docs.zenrows.com/first-steps/pricing", "https://docs.zenrows.com/fetch/api-reference", "https://docs.zenrows.com/api-error-codes", "https://www.zenrows.com/legal/terms"]
+    },
+    {
+      "provider": "scraperapi",
+      "product": "Synchronous API on recurring Free",
+      "env": "SCRAPERAPI_KEY",
+      "unit": "credits",
+      "free_allowance": {"amount": 1000, "period": "month", "reset_timezone": null},
+      "routes": [
+        {"id": "scraperapi.free.basic", "safe_max_attempt_cost": 1, "bound_parameter": "max_cost=1"},
+        {"id": "scraperapi.free.js", "safe_max_attempt_cost": 10, "bound_parameter": "max_cost=10"},
+        {"id": "scraperapi.basic", "safe_max_attempt_cost": null},
+        {"id": "scraperapi.js", "safe_max_attempt_cost": null},
+        {"id": "scraperapi.premium", "safe_max_attempt_cost": null, "free_plan_eligible": false},
+        {"id": "scraperapi.ultra", "safe_max_attempt_cost": null, "free_plan_eligible": false}
+      ],
+      "confirmed_usage": {"kind": "header", "name": "sa-credit-cost", "unit": "credits", "configured_routes": ["scraperapi.free.basic", "scraperapi.free.js"]},
+      "constraints": ["The recurring 1000-credit monthly plan is separate from the initial seven-day 5000-credit trial. Rendering is documented on all plans. New variants disable premium, ultra_premium, autoparse and redirect following. Domain surcharges above max_cost cause a provider cost-cap 403. Existing generic routes lack max_cost and therefore have no verified general ceiling. Disable auto-upgrade and paid overages."],
+      "sources": ["https://docs.scraperapi.com/resources/faq/plans-and-billing", "https://docs.scraperapi.com/javascript-rendering/overview", "https://docs.scraperapi.com/control-and-optimization/cost-control", "https://docs.scraperapi.com/getting-started/quick-start/credits-and-requests-costs", "https://docs.scraperapi.com/control-and-optimization/premium-residential-mobile-proxy-pools", "https://docs.scraperapi.com/responses-and-formats/api-status-codes"]
+    }
+  ],
+  "existing_catalog_exclusions": [
+    {
+      "provider": "scrapingbee",
+      "reason": "Current free allocation is a 1000-credit, 14-day trial; no recurring free plan is documented.",
+      "source": "https://help.scrapingbee.com/en/article/available-plans-explained-kbinm/"
+    },
+    {
+      "provider": "spider",
+      "reason": "The public offer is 2500 new-account welcome credits, followed by paid plans or prepaid balance. Monthly free renewal is not verified.",
+      "source": "https://spider.cloud/"
+    }
+  ]
+}

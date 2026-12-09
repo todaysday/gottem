@@ -1,0 +1,62 @@
+# Scrapfly: recurring 1,000-credit free plan, verified 2026-12-09.
+# https://scrapfly.io/pricing
+# https://scrapfly.io/docs/scrape-api/getting-started
+# https://scrapfly.io/docs/scrape-api/billing
+# Fixed datacenter routes: no automatic Unblocker upgrade or provider retries.
+# Costs include response bandwidth; 1/6 credits are BASE prices, not upper bounds.
+# Keep routes disabled until account hard cap and worst-case cost are verified.
+
+[[route]]
+id = "scrapfly.basic"
+adapter = "http_json"
+endpoint = "https://api.scrapfly.io/scrape?key={{env:SCRAPFLY_API_KEY}}&url={{url}}&proxy_pool=public_datacenter_pool&render_js=false&unblocker=false&retry=false&timeout=30000&format=raw"
+method = "GET"
+tier = 4
+cost = 10
+timeout_ms = 35000
+concurrency = 1
+
+[route.parse]
+kind = "json_path"
+path = "$.result.content"
+
+[route.cost_extract]
+kind = "header"
+name = "X-Scrapfly-Api-Cost"
+unit = "credits"
+
+[route.caps]
+datacenter_proxy = true
+geo = true
+
+[route.geo]
+kind = "query"
+param = "country"
+
+[[route]]
+id = "scrapfly.js"
+adapter = "http_json"
+endpoint = "https://api.scrapfly.io/scrape?key={{env:SCRAPFLY_API_KEY}}&url={{url}}&proxy_pool=public_datacenter_pool&render_js=true&unblocker=false&retry=false&timeout=60000&format=raw"
+method = "GET"
+tier = 5
+cost = 60
+timeout_ms = 65000
+concurrency = 1
+
+[route.parse]
+kind = "json_path"
+path = "$.result.content"
+
+[route.cost_extract]
+kind = "header"
+name = "X-Scrapfly-Api-Cost"
+unit = "credits"
+
+[route.caps]
+datacenter_proxy = true
+js = true
+geo = true
+
+[route.geo]
+kind = "query"
+param = "country"

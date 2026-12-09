@@ -1,0 +1,32 @@
+# TinyFetch deterministic extracted document tree, not original HTML markup.
+# Free allocation: 1,000 successful URLs/day; reset 00:00 UTC. Verify Hobby/free
+# eligibility and disable wallet spending; welcome funds/Builder are excluded.
+# https://www.tinyfish.ai/pricing
+# https://docs.tinyfish.ai/tinyfetch/reference
+# https://docs.tinyfish.ai/tinyfetch/api/fetch
+# Reserve one URL; no undocumented actual-usage field is assumed. ttl=0 prefers
+# live content, subject to provider exceptions. Not in the default HTML order.
+
+[[route]]
+id = "tinyfish.document"
+output_format = "json"
+adapter = "http_json"
+endpoint = "https://api.fetch.tinyfish.ai"
+method = "POST"
+tier = 4
+cost = 10
+timeout_ms = 50000
+concurrency = 1
+
+[route.auth]
+kind = "api_key"
+header = "X-API-Key"
+env = "TINYFISH_API_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"urls":["{{url}}"],"format":"json","ttl":0,"per_url_timeout_ms":45000}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.results[0].text"

@@ -2,7 +2,8 @@
 
 use std::time::Duration;
 
-use bytes::Bytes;
+use bytes::{Bytes, BytesMut};
+use futures_util::StreamExt;
 use gottem_core::{
     templating, AuthSpec, BodyTemplate, CancelToken, CostExtract, FetchError, GeoParamKind,
     HttpMethod, ResponseParse, Route, ScrapeRequest,
@@ -30,6 +31,22 @@ pub fn build_default_client() -> Client {
         .user_agent(concat!("gottem/", env!("CARGO_PKG_VERSION")))
         .build()
         .expect("default reqwest client")
+}
+
+/// Client for explicitly accounted single-request fetches. A redirect or an
+/// automatic transport retry would create an unreserved second request.
+pub fn build_strict_client() -> Result<Client, FetchError> {
+    Client::builder()
+        .pool_idle_timeout(Duration::from_secs(90))
+        .timeout(Duration::from_secs(120))
+        .connect_timeout(Duration::from_secs(15))
+        .redirect(reqwest::redirect::Policy::none())
+        .retry(reqwest::retry::never())
+        .gzip(true)
+        .brotli(true)
+        .user_agent(concat!("gottem/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .map_err(classify_reqwest_err)
 }
 
 /// Map gottem `HttpMethod` to a reqwest `Method`.
@@ -348,6 +365,7 @@ fn parse_first_record(body: &[u8]) -> Option<serde_json::Value> {
 pub async fn send_with_cancel(
     builder: RequestBuilder,
     cancel: &CancelToken,
+    max_response_bytes: Option<usize>,
 ) -> Result<HttpOutcome, FetchError> {
     let response = tokio::select! {
         biased;
@@ -366,10 +384,34 @@ pub async fn send_with_cancel(
                 .map(|s| (k.as_str().to_ascii_lowercase(), s.to_string()))
         })
         .collect();
-    let body = tokio::select! {
-        biased;
-        _ = cancel.cancelled() => return Err(FetchError::Cancelled),
-        r = response.bytes() => r.map_err(classify_reqwest_err)?,
+    // Streaming bounds apply to decoded bytes, not the compressed
+    // Content-Length. Never collect an unbounded body and check afterwards.
+    let body = if let Some(limit) = max_response_bytes {
+        if response.content_length().is_some_and(|n| n > limit as u64) {
+            return Err(FetchError::Validation("response_too_large".into()));
+        }
+        let mut stream = response.bytes_stream();
+        let mut bytes = BytesMut::new();
+        loop {
+            let chunk = tokio::select! {
+                biased;
+                _ = cancel.cancelled() => return Err(FetchError::Cancelled),
+                chunk = stream.next() => chunk,
+            };
+            let Some(chunk) = chunk else { break };
+            let chunk = chunk.map_err(classify_reqwest_err)?;
+            if chunk.len() > limit.saturating_sub(bytes.len()) {
+                return Err(FetchError::Validation("response_too_large".into()));
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        bytes.freeze()
+    } else {
+        tokio::select! {
+            biased;
+            _ = cancel.cancelled() => return Err(FetchError::Cancelled),
+            r = response.bytes() => r.map_err(classify_reqwest_err)?,
+        }
     };
     Ok(HttpOutcome {
         status,
@@ -396,7 +438,15 @@ fn extract_cost_with(
     first: Option<&serde_json::Value>,
 ) -> Option<(f64, String)> {
     let spec = spec?;
-    match spec {
+    let multiplier = match spec {
+        CostExtract::Header { multiplier, .. }
+        | CostExtract::JsonPath { multiplier, .. }
+        | CostExtract::JsonlFirst { multiplier, .. } => *multiplier,
+    };
+    if !multiplier.is_finite() || multiplier <= 0.0 {
+        return None;
+    }
+    let extracted = match spec {
         CostExtract::Header {
             name,
             unit,
@@ -405,11 +455,8 @@ fn extract_cost_with(
             let target = name.to_ascii_lowercase();
             for (k, v) in headers {
                 if k == &target {
-                    return v
-                        .trim()
-                        .parse::<f64>()
-                        .ok()
-                        .map(|n| (n * multiplier, unit.clone()));
+                    let amount = v.trim().parse::<f64>().ok()? * multiplier;
+                    return (amount.is_finite() && amount >= 0.0).then(|| (amount, unit.clone()));
                 }
             }
             None
@@ -424,7 +471,8 @@ fn extract_cost_with(
             unit,
             multiplier,
         } => extract_f64_at_path(first?, path).map(|n| (n * multiplier, unit.clone())),
-    }
+    };
+    extracted.filter(|(n, _)| n.is_finite() && *n >= 0.0)
 }
 
 fn extract_f64_at_path(v: &serde_json::Value, path: &str) -> Option<f64> {
@@ -440,11 +488,14 @@ pub fn classify_reqwest_err(e: reqwest::Error) -> FetchError {
     if e.is_timeout() {
         FetchError::Timeout(Duration::from_secs(0))
     } else if e.is_connect() {
-        FetchError::Network(format!("connect: {e}"))
+        // reqwest errors can include the complete provider URL, including
+        // query-string API credentials. Even without_url() may retain a
+        // sensitive underlying source error, so use bounded categories.
+        FetchError::Network("connection failed".into())
     } else if let Some(status) = e.status() {
         FetchError::Status(status.as_u16())
     } else {
-        FetchError::Network(e.to_string())
+        FetchError::Network("HTTP request failed".into())
     }
 }
 

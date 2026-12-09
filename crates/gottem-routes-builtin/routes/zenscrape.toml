@@ -1,0 +1,28 @@
+# Recurring free plan: 1,000 credits/month. Confirm the actual account allowance,
+# billing boundary, and provider-side hard cap before enabling in free-only mode.
+# https://zenscrape.com/
+# https://zenscrape.com/how-to-use-a-web-scraping-api-for-free/
+# HTTPS API with header authentication. Premium and browser rendering stay off;
+# the current free-plan table does not separately guarantee their availability.
+# No actual-cost header is assumed; retain the configured reservation.
+
+[[route]]
+id = "zenscrape.basic"
+adapter = "direct_http"
+endpoint = "https://app.zenscrape.com/api/v1/get?url={{url}}&premium=false&render=false"
+method = "GET"
+tier = 4
+cost = 10
+timeout_ms = 65000
+concurrency = 1
+
+[route.auth]
+kind = "api_key"
+header = "apikey"
+env = "ZENSCRAPE_API_KEY"
+
+[route.parse]
+kind = "raw_text"
+
+[route.caps]
+datacenter_proxy = true

@@ -1,0 +1,34 @@
+# Exa Starter: recurring $10 free balance reset monthly. Exclude the separate
+# one-time onboarding bonus and paid prepaid balances from the verified pool.
+# https://exa.ai/pricing
+# https://exa.ai/docs/reference/get-contents
+# https://exa.ai/docs/contents/quickstart
+# Explicit extracted-document JSON: text is the cleaned page body as Markdown,
+# never original HTML. No highlights, summaries, extra pages or generated answer.
+# Text-only single URL costs $0.001; reserve that in unit=dollars after verifying
+# the account hard cap. costDollars is documented as an ESTIMATE, not actual usage,
+# so it is deliberately not a settlement field. Not in default HTML order.
+
+[[route]]
+id = "exa.document"
+output_format = "json"
+adapter = "http_json"
+endpoint = "https://api.exa.ai/contents"
+method = "POST"
+tier = 4
+cost = 10
+timeout_ms = 35000
+concurrency = 1
+
+[route.auth]
+kind = "api_key"
+header = "x-api-key"
+env = "EXA_API_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"urls":["{{url}}"],"text":true,"highlights":false,"subpages":0,"maxAgeHours":0,"livecrawlTimeout":30000}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.results[0]"

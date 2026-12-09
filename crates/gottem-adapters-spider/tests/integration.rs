@@ -25,6 +25,7 @@ fn route_for(server_url: &str) -> Route {
         headers: vec![],
         body: Default::default(),
         parse: Default::default(),
+        output_format: Default::default(),
         validate: vec![Validator::MinBytes { n: 10 }],
         tier: Tier::T0,
         cost: 0,
@@ -271,6 +272,7 @@ fn local_route(server_url: &str) -> Route {
         body: Default::default(),
         parse: Default::default(),
         // No min-byte gate — our test HTML is intentionally small.
+        output_format: Default::default(),
         validate: vec![],
         tier: Tier::T0,
         cost: 0,
@@ -294,6 +296,7 @@ fn crawl_route() -> Route {
         headers: vec![],
         body: Default::default(),
         parse: Default::default(),
+        output_format: Default::default(),
         validate: vec![],
         tier: Tier::T0,
         cost: 0,

@@ -14,6 +14,17 @@ use crate::{
 
 pub type RouteId = Arc<str>;
 
+/// Representation returned by a route after its response parser runs. `Auto`
+/// keeps legacy catalogs and raw target passthrough routes format-neutral.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OutputFormat {
+    Html,
+    Json,
+    #[default]
+    Auto,
+}
+
 /// A vendor endpoint described as data. The orchestrator dispatches a request to a route
 /// via the [`Adapter`](crate::adapter::Adapter) registered for the route's [`AdapterKind`].
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -38,6 +49,11 @@ pub struct Route {
 
     #[serde(default)]
     pub parse: ResponseParse,
+
+    /// Declared output contract, checked before free-only quota reservation.
+    /// This describes representation; provenance remains separately reported.
+    #[serde(default)]
+    pub output_format: OutputFormat,
 
     #[serde(default)]
     pub validate: Vec<Validator>,

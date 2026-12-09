@@ -23,7 +23,7 @@ gottem-adapters-browseruse = { path = "../gottem-adapters-browseruse", version =
 gottem-routes-builtin      = { path = "../gottem-routes-builtin", version = "0.1.16", features = ["all"] }
 
 clap         = { version = "4", features = ["derive", "env"] }
-tokio        = { workspace = true, features = ["rt-multi-thread", "macros", "signal"] }
+tokio        = { workspace = true, features = ["rt-multi-thread", "macros", "signal", "net"] }
 url          = { workspace = true }
 serde_json   = { workspace = true }
 futures-util = { workspace = true }

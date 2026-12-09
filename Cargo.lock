@@ -2783,6 +2783,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs2"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9564fc758e15025b46aa6643b1b77d047d1a56a1aea6e01002ac0c7026876213"
+dependencies = [
+ "libc",
+ "winapi",
+]
+
+[[package]]
 name = "fs4"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3343,6 +3353,7 @@ dependencies = [
  "futures-util",
  "gottem-core",
  "http 1.4.0",
+ "httpdate",
  "reqwest 0.13.3",
  "serde_json",
  "tokio",
@@ -3393,7 +3404,9 @@ version = "0.1.17"
 dependencies = [
  "async-trait",
  "bytes",
+ "chrono",
  "dashmap",
+ "fs2",
  "futures-core",
  "futures-util",
  "http 1.4.0",

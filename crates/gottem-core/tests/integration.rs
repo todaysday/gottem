@@ -120,6 +120,7 @@ fn route(id: &str, tier: Tier, cost: u64) -> Route {
         headers: vec![],
         body: Default::default(),
         parse: Default::default(),
+        output_format: Default::default(),
         validate: vec![Validator::MinBytes { n: 500 }],
         tier,
         cost,

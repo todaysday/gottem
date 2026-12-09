@@ -1,0 +1,35 @@
+# Explicit extracted-document JSON alternative, not original page HTML/JSON.
+# Recurring free 1,000 credits/month with PAYG disabled and a verified hard cap.
+# https://www.tavily.com/pricing
+# https://docs.tavily.com/documentation/api-reference/endpoint/extract
+# Basic extraction: 1 credit per 5 successful URLs. Reserve up to 1 credit for
+# this single URL; usage.credits may legitimately be 0 on an individual call.
+# Keep out of the default raw HTML order. No query reranking, summaries or AI.
+
+[[route]]
+id = "tavily.document"
+output_format = "json"
+adapter = "http_json"
+endpoint = "https://api.tavily.com/extract"
+method = "POST"
+tier = 4
+cost = 10
+timeout_ms = 35000
+concurrency = 1
+
+[route.auth]
+kind = "bearer"
+env = "TAVILY_API_KEY"
+
+[route.body]
+kind = "json"
+template = '''{"urls":["{{url}}"],"extract_depth":"basic","format":"text","include_usage":true,"timeout":30}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.results[0]"
+
+[route.cost_extract]
+kind = "json_path"
+path = "$.usage.credits"
+unit = "credits"

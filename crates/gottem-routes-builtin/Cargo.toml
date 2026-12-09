@@ -33,6 +33,29 @@ crawlbase          = []
 diffbot            = []
 dataforseo         = []
 kernel             = []
+decodo             = []
+scrapingant        = []
+scrapedo           = []
+scrapeops          = []
+context            = []
+scrapfly           = []
+hasdata            = []
+scrapingdog        = []
+scrapeninja        = []
+webscrapingai      = []
+zenscrape          = []
+scrapestack        = []
+firecrawl-free     = []
+browserless-rest   = []
+jina               = []
+microlink          = []
+phantomjscloud     = []
+brightdata-fetch   = []
+tavily             = []
+tinyfish           = []
+exa                = []
+crawl4ai           = []
+scraperapi-free    = []
 all = [
     "spider-cloud", "firecrawl", "brightdata", "zyte", "zenrows", "scrapingbee",
     "scraperapi",
@@ -40,6 +63,13 @@ all = [
     "apify", "oxylabs", "two-captcha",
     "browserbase", "browser-use",
     "crawlbase", "diffbot", "dataforseo", "kernel",
+    "decodo", "scrapingant", "scrapedo", "scrapeops", "context",
+    "scrapfly", "hasdata", "scrapingdog", "scrapeninja",
+    "webscrapingai", "zenscrape", "scrapestack", "firecrawl-free",
+    "browserless-rest", "jina", "microlink", "phantomjscloud",
+    "brightdata-fetch", "tavily", "tinyfish", "exa",
+    "crawl4ai",
+    "scraperapi-free",
 ]
 
 [lints.rust]

@@ -27,6 +27,7 @@ fn browseruse_route() -> Route {
             template: r#"{"task":"visit {{url}}","use_proxy":true}"#.into(),
         },
         parse: Default::default(),
+        output_format: Default::default(),
         validate: vec![],
         tier: Tier::T9,
         cost: 1000,

@@ -132,7 +132,7 @@ impl Orchestrator {
     /// configured default limit. Each request gets its own counter, so one
     /// request exhausting its budget never starves the next — the whole point
     /// of moving the ceiling off the process-global `self.budget`.
-    fn request_budget(&self, req: &ScrapeRequest) -> Budget {
+    pub(crate) fn request_budget(&self, req: &ScrapeRequest) -> Budget {
         Budget::new(req.budget_mc.unwrap_or_else(|| self.budget.limit()))
     }
 
@@ -160,7 +160,7 @@ impl Orchestrator {
 
     /// Like [`Self::execute_once`] but charges the caller-supplied `budget`
     /// (one per request) instead of the process-global accumulator.
-    async fn execute_once_budgeted(
+    pub(crate) async fn execute_once_budgeted(
         &self,
         route: &Route,
         req: &ScrapeRequest,
@@ -226,6 +226,12 @@ impl Orchestrator {
             resp.cost_milli = route.cost;
             resp.attempt = attempt;
             resp.elapsed = elapsed;
+            // Report the actual per-fetch accumulator, not the untouched
+            // process-wide budget originally passed into the orchestrator.
+            resp.metadata.insert(
+                "budget_spent_milli".into(),
+                serde_json::json!(budget.spent()),
+            );
             resp
         })
     }

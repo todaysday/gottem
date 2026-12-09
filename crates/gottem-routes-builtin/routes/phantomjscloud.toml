@@ -1,0 +1,35 @@
+# PhantomJsCloud rendered HTML, verified 2026-12-09.
+# https://phantomjscloud.com/pricing.html
+# https://phantomjscloud.com/docs/http-api/interfaces/ipagerequest.html
+# https://phantomjscloud.com/docs/http-api/interfaces/iuserresponse.html
+# Free daily credit allowance replenishes incrementally; ~500 pages/day is
+# a marketing estimate, not a fixed request grant. Billing is time/bandwidth.
+# Use provider_credits with a verified worst-case bound; do not assume one
+# request costs one credit or silently allow prepaid/paid balance fallback.
+
+[[route]]
+id = "phantomjscloud.html"
+output_format = "html"
+adapter = "http_json"
+endpoint = "https://phantomjscloud.com/api/browser/v2/{{env:PHANTOMJSCLOUD_API_KEY}}/"
+method = "POST"
+tier = 5
+cost = 10
+timeout_ms = 35000
+concurrency = 1
+
+[route.body]
+kind = "json"
+template = '''{"url":"{{url}}","renderType":"html","outputAsJson":true,"proxy":false,"requestSettings":{"maxWait":25000,"stopOnError":true}}'''
+
+[route.parse]
+kind = "json_path"
+path = "$.content.data"
+
+[route.cost_extract]
+kind = "json_path"
+path = "$.meta.billing.creditCost"
+unit = "provider_credits"
+
+[route.caps]
+js = true
