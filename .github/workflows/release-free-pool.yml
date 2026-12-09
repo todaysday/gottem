@@ -47,6 +47,8 @@ jobs:
           persist-credentials: false
       - name: Check explicit release intent
         run: |
+          # Checkout configures its temporary HOME; the container shell uses its own.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           test "$GITHUB_REPOSITORY" = todaysday/gottem
           test "$GITHUB_REF" = refs/heads/codex/gottem-free-quota-pool
           [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
