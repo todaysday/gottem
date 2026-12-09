@@ -1,0 +1,219 @@
+name: Release free pool prerelease
+
+on:
+  push:
+    branches: ["codex/gottem-free-quota-pool"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Source snapshot intentionally excludes the automation workflow changes.
+  SOURCE_COMMIT: 52afd72acb0ba242a8d7e3d9b134f38e843091cf
+
+concurrency:
+  group: release-free-pool-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      github.repository == 'todaysday/gottem' &&
+      github.ref == 'refs/heads/codex/gottem-free-quota-pool' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-free-pool]')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container:
+      # Official rust image, Linux amd64 manifest, verified 2026-12-09.
+      image: rust:1.100.1-bookworm@sha256:544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      BUILD_IMAGE: rust:1.100.1-bookworm@sha256:544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Check out the pinned source commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ env.SOURCE_COMMIT }}
+          persist-credentials: false
+      - name: Check explicit release intent
+        run: |
+          test "$GITHUB_REPOSITORY" = todaysday/gottem
+          test "$GITHUB_REF" = refs/heads/codex/gottem-free-quota-pool
+          [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$SOURCE_COMMIT"
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+            git log -1 --format=%B | grep -Fq '[release-free-pool]'
+          fi
+      - name: Install build and fixture tools
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends python3 binutils cmake pkg-config ca-certificates
+          rustup component add rustfmt --toolchain 1.100.1
+      - name: Formatting and selected Rust tests
+        run: |
+          cargo fmt --all -- --check
+          cargo test --locked --no-default-features -p gottem-core -p gottem-adapters-http -p gottem-routes-builtin -p gottem-cli --features gottem-routes-builtin/all
+      - name: Build the Bookworm binary
+        run: cargo build --release --locked -p gottem-cli --no-default-features
+      - name: Real CLI against isolated local fixtures
+        run: python3 scripts/smoke-free-only.py --binary target/release/gottem --dns-mode fixture
+      - name: Enforce the ABI and package the tested binary
+        run: python3 scripts/package-release.py --binary target/release/gottem --output dist
+      - name: Upload this run's immutable release artifact
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: free-pool-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: >-
+      github.repository == 'todaysday/gottem' &&
+      github.ref == 'refs/heads/codex/gottem-free-quota-pool' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' && contains(github.event.head_commit.message, '[release-free-pool]')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # No checkout, build, cache restore, archive extraction, or artifact
+      # execution runs in this job with the repository write token.
+      - name: Download only the successful build's artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
+          path: release-artifacts
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Validate fixed assets and publish the prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I - <<'PY'
+          import hashlib, json, os, pathlib, re, stat, subprocess
+
+          repo = "todaysday/gottem"
+          sha = os.environ["SOURCE_COMMIT"]
+          workflow_commit = os.environ["GITHUB_SHA"]
+          if (os.environ["GITHUB_REPOSITORY"] != repo
+                  or os.environ["GITHUB_REF"] != "refs/heads/codex/gottem-free-quota-pool"
+                  or not re.fullmatch(r"[0-9a-f]{40}", sha)
+                  or not re.fullmatch(r"[0-9a-f]{40}", workflow_commit)):
+              raise SystemExit("Invalid release identity")
+          tag = f"free-pool-{sha}"
+          archive = f"gottem-free-pool-{sha[:12]}-x86_64-unknown-linux-gnu.tar.gz"
+          folder = pathlib.Path("release-artifacts")
+          expected = {archive, "SHA256SUMS", "provenance.json", "RELEASE-README.md"}
+          if folder.is_symlink() or {p.name for p in folder.iterdir()} != expected:
+              raise SystemExit("Release artifact contains unexpected paths")
+          for name in expected:
+              path = folder / name
+              if not stat.S_ISREG(path.lstat().st_mode) or not 0 < path.stat().st_size <= 100 * 1024 * 1024:
+                  raise SystemExit("Release assets must be bounded regular files")
+          if (folder / "SHA256SUMS").stat().st_size > 4096 or (folder / "provenance.json").stat().st_size > 16384:
+              raise SystemExit("Release metadata exceeds its bound")
+          hashes = {}
+          for line in (folder / "SHA256SUMS").read_text().splitlines():
+              match = re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+)", line)
+              if not match or match[2] in hashes:
+                  raise SystemExit("Invalid checksum manifest")
+              hashes[match[2]] = match[1]
+          if set(hashes) != expected - {"SHA256SUMS"}:
+              raise SystemExit("Checksum manifest has unexpected entries")
+          for name in expected:
+              with (folder / name).open("rb") as stream:
+                  actual = hashlib.file_digest(stream, "sha256").hexdigest()
+              if name in hashes and hashes[name] != actual:
+                  raise SystemExit("Release checksum mismatch")
+              hashes[name] = actual
+          provenance = json.loads((folder / "provenance.json").read_text())
+          run_url = f"https://github.com/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}/attempts/{os.environ['GITHUB_RUN_ATTEMPT']}"
+          if (provenance.get("repository") != repo or provenance.get("commit") != sha
+                  or provenance.get("workflow_commit") != workflow_commit
+                  or provenance.get("tag") != tag or provenance.get("run_url") != run_url
+                  or provenance.get("target") != "x86_64-unknown-linux-gnu"
+                  or provenance.get("build_image") != "rust:1.100.1-bookworm@sha256:544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601"):
+              raise SystemExit("Release provenance does not match this build")
+
+          def api(path, missing=False):
+              result = subprocess.run(["gh", "api", f"repos/{repo}/{path}"],
+                                      capture_output=True, text=True, timeout=60)
+              if result.returncode:
+                  if missing and "HTTP 404" in result.stderr:
+                      return None
+                  raise SystemExit("Cannot verify GitHub release state")
+              return json.loads(result.stdout)
+
+          # The authenticated list includes drafts; tag lookup only guarantees
+          # published releases. Refuse an interrupted draft instead of duplicating it.
+          for page in range(1, 11):
+              releases = api(f"releases?per_page=100&page={page}")
+              if any(release.get("tag_name") == tag for release in releases):
+                  raise SystemExit("Release already exists; refusing to overwrite it")
+              if len(releases) < 100:
+                  break
+          else:
+              raise SystemExit("Cannot verify release absence within the listing bound")
+          ref = api(f"git/ref/tags/{tag}", missing=True)
+          if ref is not None and (ref["object"]["type"] != "commit" or ref["object"]["sha"] != sha):
+              raise SystemExit("Existing tag does not point directly to the tested commit")
+          if ref is None:
+              subprocess.run(["gh", "api", "--method", "POST", f"repos/{repo}/git/refs",
+                              "-f", f"ref=refs/tags/{tag}", "-f", f"sha={sha}"],
+                             check=True, capture_output=True, text=True, timeout=60)
+          created = subprocess.run([
+              "gh", "api", "--method", "POST", f"repos/{repo}/releases", "--input", "-",
+          ], input=json.dumps({"tag_name": tag, "target_commitish": sha,
+                              "name": f"Gottem free pool ({sha[:12]})",
+                              "body": (folder / "RELEASE-README.md").read_text(),
+                              "draft": True, "prerelease": True, "make_latest": "false"}),
+              check=True, capture_output=True, text=True, timeout=60)
+          release_id = json.loads(created.stdout)["id"]
+          if type(release_id) is not int or release_id <= 0:
+              raise SystemExit("GitHub returned an invalid release ID")
+          for name in sorted(expected):
+              subprocess.run([
+                  "gh", "api", "--method", "POST",
+                  f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?name={name}",
+                  "--header", "Content-Type: application/octet-stream", "--input", str(folder / name),
+              ], check=True, capture_output=True, timeout=120)
+          release = api(f"releases/{release_id}")
+          assets = release.get("assets", [])
+          if (not release.get("draft") or not release.get("prerelease")
+                  or len(assets) != len(expected) or {a["name"] for a in assets} != expected
+                  or any(a.get("state") != "uploaded"
+                         or a.get("digest") != "sha256:" + hashes[a["name"]]
+                         or a.get("size") != (folder / a["name"]).stat().st_size for a in assets)):
+              raise SystemExit("Draft assets failed verification; leaving the draft unpublished")
+          ref = api(f"git/ref/tags/{tag}")
+          if ref["object"]["type"] != "commit" or ref["object"]["sha"] != sha:
+              raise SystemExit("Release tag changed before publication")
+          subprocess.run(["gh", "api", "--method", "PATCH", f"repos/{repo}/releases/{release_id}",
+                          "--input", "-"],
+                         input=json.dumps({"draft": False, "prerelease": True, "make_latest": "false"}),
+                         check=True, capture_output=True, text=True, timeout=60)
+          published = api(f"releases/{release_id}")
+          ref = api(f"git/ref/tags/{tag}")
+          if (published.get("draft") or not published.get("prerelease")
+                  or published.get("tag_name") != tag
+                  or ref["object"]["type"] != "commit" or ref["object"]["sha"] != sha):
+              raise SystemExit("Cannot verify the published prerelease identity")
+          url = f"https://github.com/{repo}/releases/tag/{tag}"
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write(f"Published prerelease: [{tag}]({url})\n")
+          PY

@@ -1,0 +1,38 @@
+name: Free-only scraping pool
+
+on:
+  push:
+    branches: [main, "codex/gottem-free-quota-pool"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: free-only-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      CARGO_BUILD_JOBS: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: Formatting
+        run: cargo fmt --all -- --check
+      - name: Quotas, domain history, ordered fallback, provider fixtures and CLI
+        run: >-
+          cargo test --locked --no-default-features
+          -p gottem-core -p gottem-adapters-http -p gottem-routes-builtin
+          -p gottem-cli --features gottem-routes-builtin/all
+      - name: Browser-free release binary
+        run: cargo build --release --locked -p gottem-cli --no-default-features
+      - name: Real CLI against local provider fixtures
+        # Test-only DNS fixture; all provider traffic stays on loopback.
+        run: python3 scripts/smoke-free-only.py --binary target/release/gottem
