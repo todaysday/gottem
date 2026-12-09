@@ -201,14 +201,14 @@ jobs:
           if ref is None:
               subprocess.run(["gh", "api", "--method", "POST", f"repos/{repo}/git/refs",
                               "-f", f"ref=refs/tags/{tag}", "-f", f"sha={sha}"],
-                             check=True, capture_output=True, text=True, timeout=60)
+                             check=True, text=True, timeout=60)
           created = subprocess.run([
               "gh", "api", "--method", "POST", f"repos/{repo}/releases", "--input", "-",
-          ], input=json.dumps({"tag_name": tag, "target_commitish": sha,
+          ], input=json.dumps({"tag_name": tag,
                               "name": f"Gottem free pool ({sha[:12]})",
                               "body": "Native Linux x86_64 and ARM64 builds. Verify SHA256SUMS and read the architecture-specific README.",
                               "draft": True, "prerelease": True, "make_latest": "false"}),
-              check=True, capture_output=True, text=True, timeout=60)
+              check=True, stdout=subprocess.PIPE, text=True, timeout=60)
           release_id = json.loads(created.stdout)["id"]
           if type(release_id) is not int or release_id <= 0:
               raise SystemExit("GitHub returned an invalid release ID")
