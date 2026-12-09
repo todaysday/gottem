@@ -2528,10 +2528,23 @@ max_units = 60.0
         cfg.accounts[0].initial_remaining = Some(37.0);
         cfg.routes[0].max_units = Some(1.0);
         let ledger = QuotaLedger::new(cfg, PathBuf::from(path)).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(30);
         for _ in 0..20 {
-            match ledger.reserve("test.basic") {
-                Ok(_) | Err(QuotaError::Exhausted(_)) => {}
-                Err(error) => panic!("unexpected worker failure: {error}"),
+            loop {
+                assert!(
+                    Instant::now() < deadline,
+                    "worker exceeded its contention retry deadline"
+                );
+                match ledger.reserve("test.basic") {
+                    Ok(_) | Err(QuotaError::Exhausted(_)) => break,
+                    // Production intentionally bounds lock acquisition. Under
+                    // CI contention, retry only that specific outcome without
+                    // counting it as one of the 20 terminal quota attempts.
+                    Err(QuotaError::Unknown("cannot acquire ledger lock")) => {
+                        thread::sleep(Duration::from_millis(10));
+                    }
+                    Err(error) => panic!("unexpected worker failure: {error}"),
+                }
             }
         }
         // Exit with outstanding receipts, equivalent to a crash after dispatch.
