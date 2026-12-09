@@ -10,7 +10,7 @@ permissions:
 
 env:
   # Source snapshot intentionally excludes the automation workflow changes.
-  SOURCE_COMMIT: d7601acc27528307d1955f8c2386ed1b0180001b
+  SOURCE_COMMIT: 54dda1c1a0f98079e354347766f817b2ab34bc57
 
 concurrency:
   group: release-free-pool-${{ github.sha }}
