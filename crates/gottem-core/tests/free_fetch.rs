@@ -938,3 +938,39 @@ async fn busy_account_skips_all_shared_variants_without_spending_or_domain_failu
     assert_eq!(adapter.called(), ["basic"]);
     assert_eq!(health.status().unwrap().entries[0].total_success, 1);
 }
+
+#[tokio::test]
+async fn same_origin_redirect_is_explicit_and_never_permits_other_origins() {
+    for (final_url, allow, accepted) in [
+        (
+            "https://example.com/search;map?date=2027-01-01",
+            false,
+            false,
+        ),
+        (
+            "https://example.com/search;map?date=2027-01-01&sort=rank_a",
+            true,
+            true,
+        ),
+        ("https://example.com/other?date=2027-01-01", true, false),
+        ("https://example.com/search?date=2027-01-02", true, false),
+        ("https://evil.example/other", true, false),
+        ("http://example.com/other", true, false),
+        ("https://example.com:444/other", true, false),
+        ("https://user@example.com/other", true, false),
+    ] {
+        let fixture = Fixture::new(&["first"], 10.0);
+        let mut behavior = Behavior::response(200, "[]");
+        behavior
+            .metadata
+            .insert("final_url".into(), final_url.into());
+        let adapter = MockHttp::new([("first", behavior)]);
+        let orch = orchestrator(vec![route("first", 1)], adapter);
+        let mut opts = options(&["first"]);
+        opts.allow_same_origin_redirect = allow;
+        let report = orch
+            .fetch_free(request(), opts, &fixture.ledger, CancelToken::new())
+            .await;
+        assert_eq!(report.ok, accepted, "{final_url}, allow={allow}");
+    }
+}

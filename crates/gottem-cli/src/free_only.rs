@@ -67,6 +67,10 @@ pub(crate) struct FreeArgs {
     /// Required source-content marker. Repeat for multiple markers.
     #[arg(long = "must-contain")]
     pub required_markers: Vec<String>,
+
+    /// Permit provider-reported redirects within the exact HTTPS origin.
+    #[arg(long)]
+    pub allow_same_origin_redirect: bool,
 }
 
 #[derive(ValueEnum, Clone, Copy)]
@@ -342,6 +346,7 @@ async fn run_inner(
         max_response_bytes: args.free.max_response_bytes,
         content_format: args.free.expect.into(),
         required_markers: args.free.required_markers,
+        allow_same_origin_redirect: args.free.allow_same_origin_redirect,
         domain_health: Some(domain_health),
     };
     let mut report = orch.fetch_free(request, options, &ledger, cancel).await;

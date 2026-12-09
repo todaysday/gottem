@@ -117,6 +117,12 @@ rejects empty/non-HTML results, recognized challenge pages, and explicitly
 reported target denials. A provider authentication error or free-plan domain
 restriction is distinguished from a target-site access denial.
 
+Provider-reported redirects are rejected unless `--allow-same-origin-redirect`
+is explicitly set. The option accepts only HTTPS with the identical host and
+port, the same path (with an optional `;map` suffix), and all original query
+parameters unchanged. It never authorizes a different origin or a changed
+search path; callers must still validate the returned source content.
+
 The optional `tavily.document`, `tinyfish.document`, and `exa.document` routes
 return extracted documents with `content_origin: "extracted_document"`; they
 cannot satisfy `--expect html`. Select them explicitly and use a document-aware

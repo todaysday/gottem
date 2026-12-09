@@ -37,6 +37,8 @@ pub struct FreeFetchOptions {
     pub content_format: ContentFormat,
     /// Site-specific evidence required by the caller's parser.
     pub required_markers: Vec<String>,
+    /// Permit provider-reported redirects only within the requested HTTPS origin.
+    pub allow_same_origin_redirect: bool,
     /// Persistent host/route history. CLI free-only mode always supplies this;
     /// library callers may opt in without changing their existing state layout.
     pub domain_health: Option<Arc<DomainHealth>>,
@@ -51,6 +53,7 @@ impl Default for FreeFetchOptions {
             max_response_bytes: 4 * 1024 * 1024,
             content_format: ContentFormat::Auto,
             required_markers: Vec::new(),
+            allow_same_origin_redirect: false,
             domain_health: None,
         }
     }
@@ -848,7 +851,7 @@ fn validate_response(
         ));
     }
     // A provider-reported redirect must be independently authorized by the
-    // caller. This MVP accepts only the exact requested URL, never a new host.
+    // caller. An explicit option permits only the same HTTPS origin.
     if let Some(final_url) = response
         .metadata
         .get("final_url")
@@ -859,7 +862,29 @@ fn validate_response(
         let mut final_url = Url::parse(final_url)
             .map_err(|_| error("invalid_content", "Provider returned an invalid final URL."))?;
         final_url.set_fragment(None);
-        if final_url != expected {
+        let same_origin = options.allow_same_origin_redirect
+            && expected.scheme() == "https"
+            && final_url.scheme() == "https"
+            && expected.origin() == final_url.origin()
+            && final_url
+                .path()
+                .strip_suffix(";map")
+                .unwrap_or(final_url.path())
+                == expected
+                    .path()
+                    .strip_suffix(";map")
+                    .unwrap_or(expected.path())
+            && expected.query_pairs().all(|(key, value)| {
+                let values: Vec<_> = final_url
+                    .query_pairs()
+                    .filter(|(k, _)| k == &key)
+                    .map(|(_, v)| v.into_owned())
+                    .collect();
+                values.len() == 1 && values[0] == value
+            })
+            && final_url.username().is_empty()
+            && final_url.password().is_none();
+        if final_url != expected && !same_origin {
             return Err(error(
                 "access_denied",
                 "Provider followed a target redirect that was not authorized.",
