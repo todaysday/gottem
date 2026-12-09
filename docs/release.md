@@ -1,7 +1,7 @@
 # Free pool Linux prerelease
 
-The release workflow builds Linux x86_64 in the official Rust 1.100.1 Debian
-Bookworm image, pinned by its amd64 manifest digest. Packaging inspects the ELF
+The release workflow builds native Linux x86_64 and ARM64 in the official Rust 1.100.1 Debian
+Bookworm images, each pinned by its architecture-specific manifest digest. Packaging inspects the ELF
 and rejects GLIBC requirements above 2.36 or runtime libraries outside libc6 and
 libgcc-s1. Install those packages and ca-certificates in the runtime container.
 
@@ -29,8 +29,8 @@ characters. `GITHUB_SHA` identifies the separate automation commit.
 | --- | --- |
 | Tag | `free-pool-SHA` |
 | Title | `Gottem free pool (SHORT)` |
-| Archive | `gottem-free-pool-SHORT-x86_64-unknown-linux-gnu.tar.gz` |
-| Other assets | `SHA256SUMS`, `provenance.json`, `RELEASE-README.md` |
+| Archive | `gottem-free-pool-SHORT-{x86_64,aarch64}-unknown-linux-gnu.tar.gz` |
+| Other assets | `SHA256SUMS`, architecture-specific provenance and README files |
 | Status | Prerelease, explicitly not Latest |
 
 The tag targets that exact commit. Existing tags must already point directly to
@@ -65,12 +65,12 @@ does not bypass such restrictions.
 
 ## Verify and install
 
-Download all four assets from one release. Replace SHORT with its hash:
+Download all assets from one release. Replace SHORT with its hash and TARGET with `x86_64-unknown-linux-gnu` or `aarch64-unknown-linux-gnu`:
 
 ```sh
 sha256sum --check SHA256SUMS
-tar -xzf gottem-free-pool-SHORT-x86_64-unknown-linux-gnu.tar.gz
-cd gottem-free-pool-SHORT-x86_64-unknown-linux-gnu
+tar -xzf gottem-free-pool-SHORT-TARGET.tar.gz
+cd gottem-free-pool-SHORT-TARGET
 sha256sum --check SHA256SUMS
 install -m 0755 gottem /usr/local/bin/gottem
 gottem --version
@@ -90,7 +90,7 @@ requirements, Cargo.lock and binary hashes, and workflow run URL.
 Verified on 2026-12-09 and pinned in the workflow:
 
 - [Official Rust image](https://hub.docker.com/_/rust/tags):
-  `rust:1.100.1-bookworm@sha256:544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601`.
+  `rust:1.100.1-bookworm@sha256:544d4010f765adba2f996d292a7c7e17ba6e980e9e55752568d861fa292bd601` (x86_64) and `rust:1.100.1-bookworm@sha256:6757e19ce30d85d3a0bcbdcbdd629812e31e1ccc6e19a996e04a30777df51a8a` (ARM64).
 - [Checkout v6.1.0](https://github.com/actions/checkout/releases/tag/v6.1.0):
   `d23441a48e516b6c34aea4fa41551a30e30af803`.
 - [Upload artifact v7.0.2](https://github.com/actions/upload-artifact/releases/tag/v7.0.2):
