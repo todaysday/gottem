@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use gottem_core::{DomainHealth, DomainObservation};
 
@@ -228,12 +228,36 @@ fn domain_worker_process() {
     let Some(path) = std::env::var_os("GOTTEM_DOMAIN_WORKER_STATE") else {
         return;
     };
-    let health = DomainHealth::new(PathBuf::from(path), 3).unwrap();
+    fn retry_lock<T, E: std::fmt::Display>(
+        deadline: Instant,
+        mut operation: impl FnMut() -> Result<T, E>,
+    ) -> T {
+        loop {
+            assert!(
+                Instant::now() < deadline,
+                "worker exceeded its contention retry deadline"
+            );
+            match operation() {
+                Ok(value) => return value,
+                Err(error)
+                    if error.to_string()
+                        == "domain state unavailable: cannot acquire state lock" =>
+                {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                Err(error) => panic!("unexpected domain worker failure: {error}"),
+            }
+        }
+    }
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let path = PathBuf::from(path);
+    // Constructor and records share the same bounded lock acquisition policy.
+    let health = retry_lock(deadline, || DomainHealth::new(path.clone(), 3));
     // These represent requests already admitted before any block persisted.
     for _ in 0..6 {
-        health
-            .record("vendor.basic", "example.com", failure())
-            .unwrap();
+        retry_lock(deadline, || {
+            health.record("vendor.basic", "example.com", failure())
+        });
     }
 }
 
